@@ -14,18 +14,25 @@ const CUSTOMER_LINKS = [
   { href: "/account/cards", label: "Saved cards" },
 ];
 
-/** Top navigation for the customer-facing site. `user` undefined = still loading. */
-export function SiteNav({ user }: { user?: NavUser }) {
+const wordmark = <TopNavHeading heading="Arbor Forge" headingHref="/" />;
+
+/** Placeholder nav while the signed-in user loads. Reads no URL data, so it can prerender. */
+export function SiteNavFallback() {
+  return <TopNav heading={wordmark} />;
+}
+
+/** Top navigation for the customer-facing site. */
+export function SiteNav({ user }: { user: NavUser }) {
   const pathname = usePathname();
   const links = user?.role === "customer" ? CUSTOMER_LINKS : user?.role === "admin" ? [{ href: "/admin", label: "Admin" }] : [];
   return (
     <TopNav
-      heading={<TopNavHeading heading="Arbor Forge" headingHref="/" />}
+      heading={wordmark}
       startContent={links.map((l) => (
         <TopNavItem key={l.href} href={l.href} label={l.label} isSelected={pathname.startsWith(l.href)} />
       ))}
       endContent={
-        user === undefined ? null : user ? (
+        user ? (
           <form action={logOut}>
             <Button type="submit" variant="ghost" size="sm" label="Log out" />
           </form>

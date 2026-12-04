@@ -1,7 +1,7 @@
 import { AppShell } from "@astryxdesign/core/AppShell";
 import { Suspense, type ReactNode } from "react";
 import { getCurrentUser } from "@/lib/auth/dal";
-import { SiteNav } from "@/components/SiteNav";
+import { SiteNav, SiteNavFallback } from "@/components/SiteNav";
 
 async function SignedInNav() {
   const user = await getCurrentUser();
@@ -15,7 +15,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
       height="auto"
       variant="section"
       topNav={
-        <Suspense fallback={<SiteNav />}>
+        <Suspense fallback={<SiteNavFallback />}>
           <SignedInNav />
         </Suspense>
       }
