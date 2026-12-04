@@ -4,7 +4,7 @@ import { Button } from "@astryxdesign/core/Button";
 import { HStack } from "@astryxdesign/core/HStack";
 import { TopNav, TopNavHeading, TopNavItem } from "@astryxdesign/core/TopNav";
 import { usePathname } from "next/navigation";
-import { logOut } from "@/app/logout/actions";
+import { logOut } from "@/app/(site)/logout/actions";
 
 export type NavUser = { role: "customer" | "admin" } | null;
 
