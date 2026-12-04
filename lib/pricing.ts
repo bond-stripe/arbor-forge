@@ -15,3 +15,10 @@ const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" 
 export function formatCents(cents: number): string {
   return usd.format(cents / 100);
 }
+
+/** "$1,275.05" → 127505. Null for anything that isn't a non-negative amount with at most 2 decimals. */
+export function parseDollars(input: string): number | null {
+  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(input.trim().replace(/^\$/, "").replaceAll(",", ""));
+  if (!match) return null;
+  return Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
+}

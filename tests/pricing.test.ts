@@ -19,3 +19,19 @@ test("formatCents renders US dollars", () => {
   expect(formatCents(43750)).toBe("$437.50");
   expect(formatCents(15000)).toBe("$150.00");
 });
+
+import { parseDollars } from "@/lib/pricing";
+
+test("parseDollars converts a dollar amount to integer cents", () => {
+  expect(parseDollars("275")).toBe(27500);
+  expect(parseDollars("275.5")).toBe(27550);
+  expect(parseDollars(" $1,275.05 ")).toBe(127505);
+  expect(parseDollars("0.29")).toBe(29);
+});
+
+test("parseDollars rejects more than two decimals and non-numbers", () => {
+  expect(parseDollars("10.005")).toBeNull();
+  expect(parseDollars("abc")).toBeNull();
+  expect(parseDollars("")).toBeNull();
+  expect(parseDollars("-5")).toBeNull();
+});

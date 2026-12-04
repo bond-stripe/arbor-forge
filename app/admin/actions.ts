@@ -1,0 +1,27 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { assignTechnician, setAppointmentStatus, type AssignFailure } from "@/lib/appointments";
+import { requireAdmin } from "@/lib/auth/dal";
+import { getDb } from "@/lib/db";
+
+const ASSIGN_ERRORS: Record<AssignFailure, string> = {
+  not_qualified: "That technician isn't qualified for this service.",
+  busy: "That technician is already booked in this slot.",
+  inactive: "That technician is inactive.",
+  not_found: "Appointment or technician not found.",
+};
+
+export async function assignTechnicianAction(appointmentId: number, technicianId: number): Promise<{ error?: string }> {
+  await requireAdmin();
+  const result = assignTechnician(getDb(), appointmentId, technicianId, new Date());
+  if (!result.ok) return { error: ASSIGN_ERRORS[result.reason] };
+  refresh();
+  return {};
+}
+
+export async function setStatusAction(appointmentId: number, status: "completed" | "cancelled"): Promise<void> {
+  await requireAdmin();
+  setAppointmentStatus(getDb(), appointmentId, status);
+  refresh();
+}
