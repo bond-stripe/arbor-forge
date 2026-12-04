@@ -15,3 +15,15 @@ export function syncAppointmentFromPaymentIntent(db: Db, pi: Stripe.PaymentInten
     now,
   );
 }
+
+/** Webhook event handling. Only PaymentIntent outcomes matter to the app. */
+export function handleStripeEvent(db: Db, event: Stripe.Event, now: Date): "handled" | "ignored" {
+  switch (event.type) {
+    case "payment_intent.succeeded":
+    case "payment_intent.payment_failed":
+      syncAppointmentFromPaymentIntent(db, event.data.object, now);
+      return "handled";
+    default:
+      return "ignored";
+  }
+}
