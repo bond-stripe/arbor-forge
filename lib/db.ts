@@ -58,6 +58,7 @@ CREATE TABLE IF NOT EXISTS appointments (
   base_price_cents INTEGER NOT NULL,
   premium_cents INTEGER NOT NULL,
   amount_cents INTEGER NOT NULL,
+  payment_key TEXT,
   stripe_payment_intent_id TEXT UNIQUE,
   payment_status TEXT,
   last_payment_error TEXT,
@@ -70,6 +71,12 @@ CREATE INDEX IF NOT EXISTS appointments_slot ON appointments (date, slot);
 CREATE INDEX IF NOT EXISTS appointments_customer ON appointments (customer_id);
 `;
 
+/** Adds columns introduced after a database was first created. */
+function migrate(db: Db) {
+  const columns = (db.prepare("PRAGMA table_info(appointments)").all() as { name: string }[]).map((c) => c.name);
+  if (!columns.includes("payment_key")) db.exec("ALTER TABLE appointments ADD COLUMN payment_key TEXT");
+}
+
 /** Opens (and if needed creates) the database and applies the schema. */
 export function createDb(path: string): Db {
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
@@ -77,6 +84,7 @@ export function createDb(path: string): Db {
   db.exec("PRAGMA foreign_keys = ON");
   if (path !== ":memory:") db.exec("PRAGMA journal_mode = WAL");
   db.exec(SCHEMA);
+  migrate(db);
   return db;
 }
 

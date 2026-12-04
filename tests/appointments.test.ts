@@ -176,6 +176,7 @@ test("admin list filters by status and date and hides long-abandoned holds", asy
   const { db, id, customerId } = await bookedConsultation();
   const other = createPendingAppointment(db, booking(customerId, SERVICE.trimming, SATURDAY), NOW);
   if (!other.ok) throw new Error(other.reason);
+  db.prepare("UPDATE appointments SET status = 'confirmed' WHERE id = ?").run(id);
   setAppointmentStatus(db, id, "completed");
   expect(listAppointmentsForAdmin(db, { status: "completed" }, NOW).map((a) => a.id)).toEqual([id]);
   expect(listAppointmentsForAdmin(db, { date: SATURDAY }, NOW).map((a) => a.id)).toEqual([other.appointment.id]);

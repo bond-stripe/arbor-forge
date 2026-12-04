@@ -40,7 +40,8 @@ async function Appointments() {
       technician: a.technicianName ?? "To be assigned",
       status,
       total: formatCents(a.amountCents),
-      payHref: status.label === "Awaiting payment" ? `/book/${a.id}/pay` : null,
+      payHref:
+        a.status === "pending_payment" && a.date > todayLocal(now) && status.label !== "Expired" ? `/book/${a.id}/pay` : null,
     };
   });
   return <CustomerAppointmentsTable rows={rows} />;

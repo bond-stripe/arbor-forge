@@ -20,8 +20,11 @@ export async function assignTechnicianAction(appointmentId: number, technicianId
   return {};
 }
 
-export async function setStatusAction(appointmentId: number, status: "completed" | "cancelled"): Promise<void> {
+export async function setStatusAction(appointmentId: number, status: "completed" | "cancelled"): Promise<{ error?: string }> {
   await requireAdmin();
-  setAppointmentStatus(getDb(), appointmentId, status);
+  if (!setAppointmentStatus(getDb(), appointmentId, status)) {
+    return { error: status === "completed" ? "Only paid appointments can be completed." : "This appointment can't be cancelled." };
+  }
   refresh();
+  return {};
 }

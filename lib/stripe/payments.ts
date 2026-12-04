@@ -43,7 +43,7 @@ export async function getOrCreatePaymentIntent(stripe: Stripe, db: Db, appointme
         premium_cents: String(appointment.premiumCents),
       },
     },
-    { idempotencyKey: `appointment-${appointment.id}-payment-intent` },
+    { idempotencyKey: `appointment-${appointment.id}-${appointment.paymentKey ?? appointment.createdAt}` },
   );
   setPaymentIntentId(db, appointment.id, paymentIntent.id);
   return paymentIntent;

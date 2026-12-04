@@ -24,6 +24,7 @@ export interface AdminAppointmentRow extends Record<string, unknown> {
   technicianOptions: { value: string; label: string }[];
   status: StatusDisplay;
   isOpen: boolean;
+  canComplete: boolean;
   paymentStatus: string;
   total: string;
   needsAttention: boolean;
@@ -79,7 +80,9 @@ export function AdminAppointmentsTable({ rows }: { rows: AdminAppointmentRow[] }
       renderCell: (row) =>
         row.isOpen ? (
           <HStack gap={2}>
-            <Button size="sm" variant="secondary" label="Mark completed" clickAction={() => setStatusAction(row.id, "completed")} />
+            {row.canComplete ? (
+              <Button size="sm" variant="secondary" label="Mark completed" clickAction={() => setStatusAction(row.id, "completed").then(() => undefined)} />
+            ) : null}
             <Button size="sm" variant="ghost" label="Cancel" onClick={() => setCancelling(row)} />
           </HStack>
         ) : null,

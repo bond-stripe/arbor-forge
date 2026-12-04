@@ -95,6 +95,7 @@ test("an already-paid appointment can't be paid again", async () => {
   const { stripe } = fakeStripe();
   expect(await prepareCardConfirmation(stripe, db, { appointmentId: id, customer, saveCard: false }, NOW)).toEqual({
     ok: false,
+    alreadyPaid: true,
     error: "This appointment is already paid.",
   });
 });

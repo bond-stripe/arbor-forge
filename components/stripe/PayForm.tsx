@@ -41,7 +41,8 @@ function PayFormInner({ appointmentId, amountLabel, email, savedCards }: Props) 
         savedPaymentMethodId: usingSaved ? choice : undefined,
       });
       if (!prepared.ok) {
-        setError(prepared.error);
+        if (prepared.alreadyPaid) router.push(`/book/${appointmentId}/confirmation`);
+        else setError(prepared.error);
         return;
       }
       // 2. Confirm in the browser with the Card Element (handles 3D Secure).

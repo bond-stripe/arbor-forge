@@ -42,6 +42,7 @@ async function Appointments({ searchParams }: { searchParams: Promise<Record<str
       technicianOptions: qualified.map((t) => ({ value: String(t.id), label: t.active ? t.name : `${t.name} (inactive)` })),
       status: display,
       isOpen: a.status === "pending_payment" || a.status === "confirmed",
+      canComplete: a.status === "confirmed",
       paymentStatus: a.paymentStatus ?? "—",
       total: formatCents(a.amountCents),
       needsAttention: a.needsAttention,

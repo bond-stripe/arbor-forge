@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { isBookableDate, isValidSlotForDate, todayLocal, type SlotId } from "@/lib/calendar";
 import { transaction, type Db } from "@/lib/db";
 import { findFreeTechnician, isTechnicianBusy } from "@/lib/availability";
@@ -26,6 +27,7 @@ export type Appointment = {
   basePriceCents: number;
   premiumCents: number;
   amountCents: number;
+  paymentKey: string | null;
   stripePaymentIntentId: string | null;
   paymentStatus: string | null;
   lastPaymentError: string | null;
@@ -51,6 +53,7 @@ type AppointmentRow = {
   base_price_cents: number;
   premium_cents: number;
   amount_cents: number;
+  payment_key: string | null;
   stripe_payment_intent_id: string | null;
   payment_status: string | null;
   last_payment_error: string | null;
@@ -83,6 +86,7 @@ const toAppointment = (r: AppointmentRow): Appointment => ({
   basePriceCents: r.base_price_cents,
   premiumCents: r.premium_cents,
   amountCents: r.amount_cents,
+  paymentKey: r.payment_key,
   stripePaymentIntentId: r.stripe_payment_intent_id,
   paymentStatus: r.payment_status,
   lastPaymentError: r.last_payment_error,
@@ -130,8 +134,8 @@ export function createPendingAppointment(
     const { lastInsertRowid } = db
       .prepare(
         `INSERT INTO appointments (customer_id, service_id, technician_id, date, slot, address, notes, status,
-           hold_expires_at, base_price_cents, premium_cents, amount_cents, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 'pending_payment', ?, ?, ?, ?, ?)`,
+           hold_expires_at, base_price_cents, premium_cents, amount_cents, payment_key, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'pending_payment', ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         input.customerId,
@@ -145,6 +149,9 @@ export function createPendingAppointment(
         price.baseCents,
         price.premiumCents,
         price.totalCents,
+        // Unique per booking, so Stripe idempotency keys never repeat when the
+        // database is reset and appointment ids start over.
+        randomUUID(),
         now.toISOString(),
       );
     return Number(lastInsertRowid);
@@ -165,10 +172,11 @@ export function refreshHold(
   db: Db,
   appointmentId: number,
   now: Date,
-): { ok: true } | { ok: false; reason: "slot_unavailable" | "not_pending" } {
+): { ok: true } | { ok: false; reason: "slot_unavailable" | "not_pending" | "date_passed" } {
   return transaction(db, () => {
     const appt = getAppointment(db, appointmentId);
     if (!appt || appt.status !== "pending_payment") return { ok: false, reason: "not_pending" } as const;
+    if (!isBookableDate(appt.date, todayLocal(now))) return { ok: false, reason: "date_passed" } as const;
     const slot = { date: appt.date, slot: appt.slot, now, excludeAppointmentId: appt.id };
     let technicianId = appt.technicianId;
     if (technicianId === null || isTechnicianBusy(db, technicianId, slot)) {
@@ -242,13 +250,31 @@ export function assignTechnician(
   });
 }
 
-export function setAppointmentStatus(db: Db, id: number, status: "completed" | "cancelled"): void {
-  db.prepare("UPDATE appointments SET status = ? WHERE id = ?").run(status, id);
+const ALLOWED_FROM: Record<"completed" | "cancelled", AppointmentStatus[]> = {
+  completed: ["confirmed"],
+  cancelled: ["pending_payment", "confirmed"],
+};
+
+/** Marks an appointment completed (only once paid) or cancelled (only while open). Returns false if not allowed. */
+export function setAppointmentStatus(db: Db, id: number, status: "completed" | "cancelled"): boolean {
+  const from = ALLOWED_FROM[status];
+  const { changes } = db
+    .prepare(`UPDATE appointments SET status = ? WHERE id = ? AND status IN (${from.map(() => "?").join(", ")})`)
+    .run(status, id, ...from);
+  return Number(changes) > 0;
 }
 
-/** A pending booking whose hold has lapsed: it no longer reserves anything. */
-export function isAbandoned(appt: Appointment, now: Date): boolean {
+/** A pending booking whose hold has lapsed: it no longer reserves its slot. */
+export function isHoldExpired(appt: Appointment, now: Date): boolean {
   return appt.status === "pending_payment" && (appt.holdExpiresAt ?? "") <= now.toISOString();
+}
+
+/**
+ * An expired hold that never reached payment. Bookings with a PaymentIntent
+ * stay visible: the payment may have gone through without being recorded.
+ */
+export function isAbandoned(appt: Appointment, now: Date): boolean {
+  return isHoldExpired(appt, now) && !appt.stripePaymentIntentId;
 }
 
 export function listAppointmentsForCustomer(db: Db, customerId: number): Appointment[] {
@@ -268,7 +294,7 @@ export function listAppointmentsForAdmin(
       `${SELECT}
        WHERE (:status IS NULL OR a.status = :status)
          AND (:date IS NULL OR a.date = :date)
-         AND NOT (a.status = 'pending_payment' AND a.hold_expires_at <= :cutoff)
+         AND NOT (a.status = 'pending_payment' AND a.hold_expires_at <= :cutoff AND a.stripe_payment_intent_id IS NULL)
        ORDER BY a.date, a.slot, a.id`,
     )
     .all({ status: filters.status ?? null, date: filters.date ?? null, cutoff }) as AppointmentRow[];

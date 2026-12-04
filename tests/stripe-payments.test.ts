@@ -67,7 +67,8 @@ test("the PaymentIntent is card-only, server-priced and idempotent", async () =>
   expect(params).not.toHaveProperty("automatic_payment_methods");
   expect(params).not.toHaveProperty("capture_method");
   expect(params).not.toHaveProperty("setup_future_usage");
-  expect(options).toEqual({ idempotencyKey: `appointment-${appointment.id}-payment-intent` });
+  expect(options).toEqual({ idempotencyKey: `appointment-${appointment.id}-${appointment.paymentKey}` });
+  expect(appointment.paymentKey).toMatch(/^[0-9a-f-]{36}$/);
   expect(getAppointment(db, appointment.id)!.stripePaymentIntentId).toBe("pi_new");
 });
 

@@ -21,6 +21,7 @@ import { formatCents } from "@/lib/pricing";
 import { getStripe } from "@/lib/stripe/client";
 import { retrievePaymentIntent } from "@/lib/stripe/payments";
 import { syncAppointmentFromPaymentIntent } from "@/lib/stripe/sync";
+import { confirmationState } from "@/lib/status";
 
 export const metadata: Metadata = { title: "Booking confirmation" };
 
@@ -45,13 +46,16 @@ async function Confirmation({ params }: { params: Promise<{ appointmentId: strin
   }
 
   const card = paymentIntent && typeof paymentIntent.payment_method === "object" ? paymentIntent.payment_method?.card : null;
-  const paid = appointment.status !== "pending_payment";
+  const state = confirmationState(appointment);
+  const paid = state === "paid";
 
   return (
     <VStack gap={6}>
-      {paid ? (
+      {state === "paid" ? (
         <Banner status="success" title="You're booked" description="We've received your payment. See you then!" />
-      ) : appointment.paymentStatus === "processing" ? (
+      ) : state === "cancelled" ? (
+        <Banner status="error" title="Appointment cancelled" description="This appointment was cancelled. Book another time whenever you're ready." />
+      ) : state === "processing" ? (
         <Banner
           status="info"
           title="Payment processing"

@@ -17,6 +17,7 @@ import { formatDate } from "@/lib/format";
 import { formatCents } from "@/lib/pricing";
 import { getStripe } from "@/lib/stripe/client";
 import { getOrCreatePaymentIntent, listSavedCards } from "@/lib/stripe/payments";
+import { syncAppointmentFromPaymentIntent } from "@/lib/stripe/sync";
 
 export const metadata: Metadata = { title: "Payment" };
 
@@ -30,7 +31,13 @@ async function Payment({ params }: { params: Promise<{ appointmentId: string }> 
   const stripe = getStripe();
   // Create the PaymentIntent now (or reuse it on reload); its secret is only
   // handed to the browser by prepareConfirmation, right before confirming.
-  await getOrCreatePaymentIntent(stripe, db, appointment);
+  const paymentIntent = await getOrCreatePaymentIntent(stripe, db, appointment);
+  // Already paid (e.g. the tab closed before the confirmation page loaded):
+  // record it and show the confirmation instead of asking to pay again.
+  if (paymentIntent.status === "succeeded" || paymentIntent.status === "processing") {
+    syncAppointmentFromPaymentIntent(db, paymentIntent, new Date());
+    redirect(`/book/${appointment.id}/confirmation`);
+  }
   const savedCards = customer.stripeCustomerId ? await listSavedCards(stripe, customer.stripeCustomerId) : [];
 
   return (
