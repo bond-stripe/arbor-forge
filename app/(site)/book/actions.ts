@@ -1,0 +1,46 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { createPendingAppointment, type BookingFailure } from "@/lib/appointments";
+import { requireCustomer } from "@/lib/auth/dal";
+import { getAvailability } from "@/lib/availability";
+import { isBookableDate, SLOTS, todayLocal, type SlotId } from "@/lib/calendar";
+import { getDb } from "@/lib/db";
+
+export type SlotOption = { slot: SlotId; label: string; available: boolean };
+
+export async function loadAvailability(serviceId: number, date: string): Promise<SlotOption[]> {
+  await requireCustomer();
+  const now = new Date();
+  if (!isBookableDate(date, todayLocal(now))) return [];
+  return getAvailability(getDb(), serviceId, date, now).map((a) => ({ ...a, label: SLOTS[a.slot].label }));
+}
+
+export type BookingState = { error?: string };
+
+const ERRORS: Record<BookingFailure, string> = {
+  invalid_date: "Pick a date from tomorrow onward.",
+  invalid_slot: "That time isn't offered on this day — please pick another.",
+  service_unavailable: "That service isn't available right now.",
+  slot_unavailable: "That time was just taken — please pick another.",
+  address_required: "Enter the address where the work will be done.",
+};
+
+export async function createBooking(_prev: BookingState, form: FormData): Promise<BookingState> {
+  const customer = await requireCustomer();
+  // Only these fields are read. The price is always computed on the server.
+  const result = createPendingAppointment(
+    getDb(),
+    {
+      customerId: customer.id,
+      serviceId: Number(form.get("serviceId")),
+      date: String(form.get("date") ?? ""),
+      slot: String(form.get("slot") ?? ""),
+      address: String(form.get("address") ?? ""),
+      notes: String(form.get("notes") ?? ""),
+    },
+    new Date(),
+  );
+  if (!result.ok) return { error: ERRORS[result.reason] };
+  redirect(`/book/${result.appointment.id}/pay`);
+}

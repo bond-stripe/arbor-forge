@@ -1,4 +1,5 @@
 import "server-only";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -10,6 +11,10 @@ import type { User } from "@/lib/auth/users";
 export const getCurrentUser = cache(async (): Promise<User | null> => {
   const sessionId = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!sessionId) return null;
+  // Runtime prefetches can prerender with cookies available, so cookies()
+  // alone isn't a suspension point here; io() keeps the session lookup (and
+  // its clock read) out of any prerender.
+  await io();
   return getSessionUser(getDb(), sessionId, new Date());
 });
 
