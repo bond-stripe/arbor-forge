@@ -37,7 +37,7 @@ The real purpose is teaching. The app is the starting point for a **Stripe upgra
 - **Pinned Stripe packages.** Pin these exact versions, with no `^`:
   - `stripe@16.12.0`. Its built-in `ApiVersion` is `'2024-06-20'` (verified in the package) and its `LatestApiVersion` type is `'2024-06-20'`.
   - `@stripe/stripe-js@4.10.0`
-  - `@stripe/react-stripe-js@2.9.0`
+  - `@stripe/react-stripe-js@3.1.1`
 - **Explicit API version.** Pass `apiVersion: "2024-06-20"` explicitly when constructing the Stripe client, even though it matches the default. That way the pin is visible in code and is the first thing attendees change.
 - **Test mode only.** Keys come from `.env.local`: `STRIPE_SECRET_KEY` and `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` are required, and `STRIPE_WEBHOOK_SECRET` is optional. Commit a `.env.example`.
 - Node 22.13 or newer. The current machine has Node 24.

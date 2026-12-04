@@ -6,14 +6,14 @@
 
 **Architecture:** This extends the existing Next.js 16 App Router app. Data lives in a local SQLite file through `node:sqlite`. Domain logic lives in plain TypeScript modules under `lib/` that take a `db` (and a `stripe` client where needed) as their first argument, so Vitest can test them against an in-memory database and a fake Stripe client. Pages are thin Server Components. Mutations are Server Actions. All Stripe code lives in `lib/stripe/` plus a few client components in `components/stripe/`, which keeps the upgrade surface small and obvious.
 
-**Tech Stack:** Next.js 16.4.5, React 19.3, Astryx 0.7.6, `node:sqlite`, `stripe@16.12.0`, `@stripe/stripe-js@4.10.0`, `@stripe/react-stripe-js@2.9.0`, Vitest, and tsx (for scripts).
+**Tech Stack:** Next.js 16.4.5, React 19.3, Astryx 0.7.6, `node:sqlite`, `stripe@16.12.0`, `@stripe/stripe-js@4.10.0`, `@stripe/react-stripe-js@3.1.1`, Vitest, and tsx (for scripts).
 
 **Spec:** `docs/superpowers/specs/2026-12-04-arbor-forge-booking-design.md`. Read it before starting any task.
 
 ## Global Constraints
 
 **Stripe**
-- Pin these exact versions in `package.json`, with no `^` or `~`: `"stripe": "16.12.0"`, `"@stripe/stripe-js": "4.10.0"`, `"@stripe/react-stripe-js": "2.9.0"`.
+- Pin these exact versions in `package.json`, with no `^` or `~`: `"stripe": "16.12.0"`, `"@stripe/stripe-js": "4.10.0"`, `"@stripe/react-stripe-js": "3.1.1"`.
 - Construct the server client as `new Stripe(key, { apiVersion: "2024-06-20" })`, using the `STRIPE_API_VERSION` constant from `lib/stripe/client.ts`. Load Stripe.js with `loadStripe(pk, { apiVersion: "2024-06-20" })`.
 - Never use Checkout, the Payment Element, the Express Checkout Element, Link, `automatic_payment_methods`, or `capture_method: "manual"`.
 - Every PaymentIntent and SetupIntent uses `payment_method_types: ["card"]`. Card collection uses `CardElement` with `stripe.confirmCardPayment` or `stripe.confirmCardSetup`.
@@ -116,7 +116,7 @@ docs/stripe-integration.md, .env.example, README.md
   - `getStripeJs(): Promise<Stripe | null>`, cached, from `lib/stripe/browser.ts`, marked `"use client"`-safe
 - Scripts: `npm test` (`vitest run`), `npm run seed` (`tsx scripts/seed.ts`)
 
-- [ ] **Step 1: Branch and install.** Run `git checkout -b feat/booking-app`. Then run `npm i -E stripe@16.12.0 @stripe/stripe-js@4.10.0 @stripe/react-stripe-js@2.9.0 server-only` and `npm i -D vitest vite-tsconfig-paths tsx`. Add `"test": "vitest run"` and `"seed": "tsx scripts/seed.ts"` to `package.json`. Add `data/` and `.env.local` to `.gitignore`.
+- [ ] **Step 1: Branch and install.** Run `git checkout -b feat/booking-app`. Then run `npm i -E stripe@16.12.0 @stripe/stripe-js@4.10.0 @stripe/react-stripe-js@3.1.1 server-only` and `npm i -D vitest vite-tsconfig-paths tsx`. Add `"test": "vitest run"` and `"seed": "tsx scripts/seed.ts"` to `package.json`. Add `data/` and `.env.local` to `.gitignore`.
 - [ ] **Step 2: Configure Vitest.** In `vitest.config.mts`, use `defineConfig({ plugins: [tsconfigPaths()], test: { environment: "node", include: ["tests/**/*.test.ts"] } })`. Alias `server-only` to an empty module in `test.alias`.
 - [ ] **Step 3: Write the failing test** in `tests/stripe-client.test.ts`:
 
