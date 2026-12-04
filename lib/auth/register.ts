@@ -53,6 +53,5 @@ export async function registerCustomer(
 export async function authenticate(db: Db, email: string, password: string): Promise<User | null> {
   const found = findUserByEmail(db, email);
   if (!found || !(await verifyPassword(password, found.passwordHash))) return null;
-  const { passwordHash: _passwordHash, ...user } = found;
-  return user;
+  return { id: found.id, email: found.email, name: found.name, role: found.role, stripeCustomerId: found.stripeCustomerId };
 }

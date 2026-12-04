@@ -15,7 +15,7 @@ import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { ToggleButton, ToggleButtonGroup } from "@astryxdesign/core/ToggleButton";
 import { VStack } from "@astryxdesign/core/VStack";
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { createBooking, loadAvailability, type BookingState, type SlotOption } from "@/app/(site)/book/actions";
 import { PriceSummary } from "@/components/PriceSummary";
 import { isWeekend } from "@/lib/calendar";
@@ -33,31 +33,37 @@ export function BookingForm({ services, minDate }: Props) {
   const [notes, setNotes] = useState("");
   const [loadingSlots, startLoadingSlots] = useTransition();
 
-  const [state, formAction, pending] = useActionState((prev: BookingState, form: FormData) => {
+  const refreshSlots = (nextServiceId: number | null, nextDate: string | null) => {
+    if (nextServiceId === null || nextDate === null) {
+      setSlots([]);
+      return;
+    }
+    startLoadingSlots(async () => setSlots(await loadAvailability(nextServiceId, nextDate)));
+  };
+
+  // Changing the service or date clears the chosen time and reloads availability.
+  const chooseService = (id: number) => {
+    setServiceId(id);
+    setSlot(null);
+    refreshSlots(id, date);
+  };
+  const chooseDate = (value: string) => {
+    setDate(value);
+    setSlot(null);
+    refreshSlots(serviceId, value);
+  };
+
+  const [state, formAction, pending] = useActionState(async (prev: BookingState, form: FormData) => {
     form.set("serviceId", String(serviceId ?? ""));
     form.set("date", date ?? "");
     form.set("slot", slot ?? "");
     form.set("address", address);
     form.set("notes", notes);
-    return createBooking(prev, form);
+    const result = await createBooking(prev, form);
+    // A failed booking (e.g. the slot was just taken) refreshes the times.
+    if (result.error && serviceId !== null && date !== null) setSlots(await loadAvailability(serviceId, date));
+    return result;
   }, {});
-
-  // Reload slot availability whenever the service or date changes.
-  useEffect(() => {
-    setSlot(null);
-    if (serviceId === null || date === null) {
-      setSlots([]);
-      return;
-    }
-    startLoadingSlots(async () => setSlots(await loadAvailability(serviceId, date)));
-  }, [serviceId, date]);
-
-  // A failed booking (e.g. the slot was just taken) refreshes the slots.
-  useEffect(() => {
-    if (state.error && serviceId !== null && date !== null) {
-      startLoadingSlots(async () => setSlots(await loadAvailability(serviceId, date)));
-    }
-  }, [state, serviceId, date]);
 
   const service = services.find((s) => s.id === serviceId) ?? null;
   const price = service && date ? computePrice(service.priceCents, date) : null;
@@ -70,7 +76,7 @@ export function BookingForm({ services, minDate }: Props) {
           <Heading level={2}>1. Choose a service</Heading>
           <Grid columns={{ minWidth: 260 }} gap={3}>
             {services.map((s) => (
-              <SelectableCard key={s.id} label={s.name} isSelected={s.id === serviceId} onChange={() => setServiceId(s.id)}>
+              <SelectableCard key={s.id} label={s.name} isSelected={s.id === serviceId} onChange={() => chooseService(s.id)}>
                 <VStack gap={1}>
                   <Text weight="bold">{s.name}</Text>
                   <Text type="supporting">{s.description}</Text>
@@ -85,7 +91,7 @@ export function BookingForm({ services, minDate }: Props) {
           <Heading level={2}>2. Pick a date and time</Heading>
           <Text color="secondary">Weekdays 8 AM–4 PM. Weekends 10 AM–4 PM, with a 25% weekend premium.</Text>
           <HStack gap={8} wrap="wrap" vAlign="start">
-            <Calendar min={minDate as ISODateString} value={date as ISODateString | null} onChange={(value: ISODateString) => setDate(value)} />
+            <Calendar min={minDate as ISODateString} value={date as ISODateString | null} onChange={(value: ISODateString) => chooseDate(value)} />
             <VStack gap={3}>
               {date === null ? (
                 <Text color="secondary">Select a date to see available times.</Text>
