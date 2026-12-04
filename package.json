@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "tsx scripts/seed.ts",
+    "theme:build": "astryx theme build themes/arbor-forge/arborForgeTheme.ts"
   },
   "dependencies": {
     "@astryxdesign/core": "0.7.6",
