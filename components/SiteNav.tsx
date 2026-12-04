@@ -4,6 +4,7 @@ import { Button } from "@astryxdesign/core/Button";
 import { HStack } from "@astryxdesign/core/HStack";
 import { TopNav, TopNavHeading, TopNavItem } from "@astryxdesign/core/TopNav";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 import { logOut } from "@/app/(site)/logout/actions";
 
 export type NavUser = { role: "customer" | "admin" } | null;
@@ -21,16 +22,31 @@ export function SiteNavFallback() {
   return <TopNav heading={wordmark} />;
 }
 
+type NavLink = { href: string; label: string };
+
+function NavItems({ links, pathname }: { links: NavLink[]; pathname: string | null }) {
+  return links.map((l) => (
+    <TopNavItem key={l.href} href={l.href} label={l.label} isSelected={pathname?.startsWith(l.href) ?? false} />
+  ));
+}
+
+// usePathname() is URL data; reading it in its own Suspense boundary keeps
+// dynamic routes like /book/[appointmentId]/pay prerenderable.
+function SelectedNavItems({ links }: { links: NavLink[] }) {
+  return <NavItems links={links} pathname={usePathname()} />;
+}
+
 /** Top navigation for the customer-facing site. */
 export function SiteNav({ user }: { user: NavUser }) {
-  const pathname = usePathname();
   const links = user?.role === "customer" ? CUSTOMER_LINKS : user?.role === "admin" ? [{ href: "/admin", label: "Admin" }] : [];
   return (
     <TopNav
       heading={wordmark}
-      startContent={links.map((l) => (
-        <TopNavItem key={l.href} href={l.href} label={l.label} isSelected={pathname.startsWith(l.href)} />
-      ))}
+      startContent={
+        <Suspense fallback={<NavItems links={links} pathname={null} />}>
+          <SelectedNavItems links={links} />
+        </Suspense>
+      }
       endContent={
         user ? (
           <form action={logOut}>
