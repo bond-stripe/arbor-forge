@@ -4,6 +4,7 @@ import { AppShell } from "@astryxdesign/core/AppShell";
 import { SideNav, SideNavHeading, SideNavItem } from "@astryxdesign/core/SideNav";
 import { usePathname } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
+import { BrandBadge } from "@/components/BrandLogo";
 
 const ITEMS = [
   { href: "/admin", label: "Appointments" },
@@ -26,7 +27,7 @@ export function AdminFrame({ children }: { children: ReactNode }) {
       contentPadding={6}
       sideNav={
         <SideNav
-          header={<SideNavHeading heading="Arbor Forge Admin" headingHref="/admin" />}
+          header={<SideNavHeading icon={<BrandBadge size="sm" />} heading="Arbor Forge Admin" headingHref="/admin" />}
           footer={<SideNavItem href="/" label="Back to site" />}
         >
           <Suspense fallback={<Items pathname={null} />}>

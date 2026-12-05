@@ -89,7 +89,9 @@ export function BookingForm({ services, minDate }: Props) {
 
         <VStack gap={3}>
           <Heading level={2}>2. Pick a date and time</Heading>
-          <Text color="secondary">Weekdays 8 AM–4 PM. Weekends 10 AM–4 PM, with a 25% weekend premium.</Text>
+          <Text color="secondary">
+            Weekdays 8 AM–4 PM. Weekends 10 AM–4 PM, <Text color="accent" weight="bold">with a 25% weekend premium</Text>.
+          </Text>
           <HStack gap={8} wrap="wrap" vAlign="start">
             <Calendar min={minDate as ISODateString} value={date as ISODateString | null} onChange={(value: ISODateString) => chooseDate(value)} />
             <VStack gap={3}>

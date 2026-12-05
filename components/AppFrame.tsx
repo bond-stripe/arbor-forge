@@ -1,6 +1,7 @@
 import { AppShell } from "@astryxdesign/core/AppShell";
 import { Suspense, type ReactNode } from "react";
 import { getCurrentUser } from "@/lib/auth/dal";
+import { SiteFooter } from "@/components/SiteFooter";
 import { SiteNav, SiteNavFallback } from "@/components/SiteNav";
 
 async function SignedInNav() {
@@ -8,7 +9,7 @@ async function SignedInNav() {
   return <SiteNav user={user ? { role: user.role } : null} />;
 }
 
-/** Customer-facing page frame: top navigation plus content. */
+/** Customer-facing page frame: top navigation, content and footer. */
 export function AppFrame({ children }: { children: ReactNode }) {
   return (
     <AppShell
@@ -21,6 +22,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
       }
     >
       {children}
+      <SiteFooter />
     </AppShell>
   );
 }

@@ -6,6 +6,7 @@ import { TopNav, TopNavHeading, TopNavItem } from "@astryxdesign/core/TopNav";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import { logOut } from "@/app/(site)/logout/actions";
+import { BrandLockup } from "@/components/BrandLogo";
 
 export type NavUser = { role: "customer" | "admin" } | null;
 
@@ -15,7 +16,8 @@ const CUSTOMER_LINKS = [
   { href: "/account/cards", label: "Saved cards" },
 ];
 
-const wordmark = <TopNavHeading heading="Arbor Forge" headingHref="/" />;
+// The lockup image carries the name (alt="Arbor Forge"), so there is no heading text.
+const wordmark = <TopNavHeading logo={<BrandLockup />} headingHref="/" />;
 
 /** Placeholder nav while the signed-in user loads. Reads no URL data, so it can prerender. */
 export function SiteNavFallback() {

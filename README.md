@@ -52,6 +52,8 @@ Use Stripe **test mode** keys only. Test cards are listed in the integration map
 | `app/admin/` | Admin pages. |
 | `app/api/webhooks/stripe/` | Optional webhook. |
 | `themes/arbor-forge/` | The brand theme (Astryx). |
+| `themes/arbor-canopy/` | A nested green theme for the home-page band (`components/CanopyBand.tsx`). |
+| `public/brand/` | The lockup and AF badge from the brand doc. The badge also makes `app/icon.png`. |
 
 ## Design system
 
