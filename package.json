@@ -9,7 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "seed": "tsx scripts/seed.ts",
-    "theme:build": "astryx theme build themes/arbor-forge/arborForgeTheme.ts && astryx theme build themes/arbor-canopy/arborCanopyTheme.ts"
+    "theme:build": "astryx theme build themes/arbor-forge/arborForgeTheme.ts && astryx theme build themes/arbor-canopy/arborCanopyTheme.ts && astryx theme build themes/arbor-sand/arborSandTheme.ts"
   },
   "dependencies": {
     "@astryxdesign/core": "0.7.6",

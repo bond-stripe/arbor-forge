@@ -4,6 +4,7 @@ import "@astryxdesign/core/reset.css";
 import "@astryxdesign/core/astryx.css";
 import "@/themes/arbor-forge/arbor-forge.css";
 import "@/themes/arbor-canopy/arbor-canopy.css";
+import "@/themes/arbor-sand/arbor-sand.css";
 import { Providers } from "./providers";
 
 const heading = Chakra_Petch({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-heading" });

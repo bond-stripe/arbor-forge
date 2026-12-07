@@ -38,3 +38,13 @@ describe("canopy theme", () => {
     }
   });
 });
+
+describe("sand theme", () => {
+  it("sand text contrast ≥ 4.5", async () => {
+    const { SAND_TOKENS: t } = await import("@/themes/arbor-sand/arborSandTheme");
+    const bg = t["--color-background-surface"];
+    for (const fg of ["--color-text-primary", "--color-text-secondary", "--color-text-accent"] as const) {
+      expect(contrast(t[fg], bg), fg).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
