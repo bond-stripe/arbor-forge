@@ -4,7 +4,7 @@ import { Skeleton } from "@astryxdesign/core/Skeleton";
 import { VStack } from "@astryxdesign/core/VStack";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { BookingForm } from "@/components/BookingForm";
+import { BookingWizard } from "@/components/booking/BookingWizard";
 import { requireCustomer } from "@/lib/auth/dal";
 import { addDays, todayLocal } from "@/lib/calendar";
 import { getDb } from "@/lib/db";
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Book an appointment" };
 async function Booking() {
   await requireCustomer();
   const services = listServices(getDb(), { activeOnly: true });
-  return <BookingForm services={services} minDate={addDays(todayLocal(new Date()), 1)} />;
+  return <BookingWizard services={services} minDate={addDays(todayLocal(new Date()), 1)} />;
 }
 
 export default function BookPage() {
