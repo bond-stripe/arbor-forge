@@ -51,6 +51,8 @@ Use Stripe **test mode** keys only. Test cards are listed in the integration map
 | `app/(site)/` | Customer pages: the landing page at `/`, `/services`, booking and account pages. |
 | `app/not-found.tsx` | The 404 page: the pixel-art maple scene. |
 | `components/marketing/` | The landing page's sections (hero, stats, credential badges, who we are, services, how it works, testimonials, closing call to action). |
+| `components/booking/` | The `/book` wizard: Service → Date & time → Details & pay, the slide between steps, and the faint tree backdrop. |
+| `lib/booking-steps.ts`, `lib/address.ts` | The wizard's step logic, and the job address parts and validation (stored as one formatted line). |
 | `lib/marketing-content.ts` | **Fictional workshop content**: the landing page's history, stats, made-up organisations and reviews. |
 | `app/admin/` | Admin pages. |
 | `app/api/webhooks/stripe/` | Optional webhook. |
