@@ -8,6 +8,7 @@ import { arborForgeTheme } from "../arbor-forge/arborForgeTheme";
 const CANOPY = "#46693F";
 const ALABASTER_STONE = "#F1F2EE";
 const WARM_MIST = "#E5E7E1";
+const FORGED_IRON = "#111613";
 
 export const CANOPY_TOKENS = {
   "--color-background-body": CANOPY,
@@ -25,8 +26,22 @@ export const CANOPY_TOKENS = {
   "--focus-outline-color": ALABASTER_STONE,
 } as const;
 
+// The brand's secondary button is outlined in dark ink, which disappears on
+// dark green or on a photo's dark scrim. Here it's a solid white button.
+export const CANOPY_SECONDARY_BUTTON = {
+  backgroundColor: ALABASTER_STONE,
+  color: FORGED_IRON,
+  borderWidth: "2px",
+  borderStyle: "solid",
+  borderColor: ALABASTER_STONE,
+  ":hover": { backgroundColor: WARM_MIST, color: FORGED_IRON },
+} as const;
+
 export const arborCanopyTheme = defineTheme({
   name: "arbor-canopy",
   extends: arborForgeTheme,
   tokens: CANOPY_TOKENS,
+  components: {
+    button: { "variant:secondary": CANOPY_SECONDARY_BUTTON },
+  },
 });

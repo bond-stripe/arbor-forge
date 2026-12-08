@@ -433,11 +433,16 @@
   }
 
   .astryx-button[data-variant="secondary"] {
-    background-color: transparent;
+    background-color: #F1F2EE;
     color: #111613;
     border-width: 2px;
     border-style: solid;
-    border-color: #111613;
+    border-color: #F1F2EE;
+  }
+
+  .astryx-button[data-variant="secondary"]:hover:where(:not(:disabled,[aria-disabled="true"])) {
+    background-color: #E5E7E1;
+    color: #111613;
   }
 
   .astryx-badge[data-variant="neutral"] {

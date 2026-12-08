@@ -48,3 +48,14 @@ describe("sand theme", () => {
     }
   });
 });
+
+describe("canopy buttons", () => {
+  // Over the hero's dark scrim, the brand's outlined secondary button
+  // (dark text, dark border, no fill) was nearly invisible.
+  it("secondary button is white with dark text", async () => {
+    const { CANOPY_SECONDARY_BUTTON: b } = await import("@/themes/arbor-canopy/arborCanopyTheme");
+    expect(b.backgroundColor).toBe("#F1F2EE");
+    expect(contrast(b.color, b.backgroundColor)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(b[":hover"].color, b[":hover"].backgroundColor)).toBeGreaterThanOrEqual(4.5);
+  });
+});

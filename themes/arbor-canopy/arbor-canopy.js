@@ -343,11 +343,15 @@ export const arborCanopyTheme = {
         }
       },
       "variant:secondary": {
-        "backgroundColor": "transparent",
+        "backgroundColor": "#F1F2EE",
         "color": "#111613",
         "borderWidth": "2px",
         "borderStyle": "solid",
-        "borderColor": "#111613"
+        "borderColor": "#F1F2EE",
+        ":hover": {
+          "backgroundColor": "#E5E7E1",
+          "color": "#111613"
+        }
       }
     },
     "badge": {
