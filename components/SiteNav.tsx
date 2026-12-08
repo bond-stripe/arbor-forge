@@ -10,6 +10,8 @@ import { BrandLockup } from "@/components/BrandLogo";
 
 export type NavUser = { role: "customer" | "admin" } | null;
 
+const PUBLIC_LINKS = [{ href: "/services", label: "Services" }];
+
 const CUSTOMER_LINKS = [
   { href: "/book", label: "Book" },
   { href: "/appointments", label: "My appointments" },
@@ -40,7 +42,8 @@ function SelectedNavItems({ links }: { links: NavLink[] }) {
 
 /** Top navigation for the customer-facing site. */
 export function SiteNav({ user }: { user: NavUser }) {
-  const links = user?.role === "customer" ? CUSTOMER_LINKS : user?.role === "admin" ? [{ href: "/admin", label: "Admin" }] : [];
+  const roleLinks = user?.role === "customer" ? CUSTOMER_LINKS : user?.role === "admin" ? [{ href: "/admin", label: "Admin" }] : [];
+  const links = [...PUBLIC_LINKS, ...roleLinks];
   return (
     <TopNav
       heading={wordmark}
