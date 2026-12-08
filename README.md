@@ -38,7 +38,7 @@ Use Stripe **test mode** keys only. Test cards are listed in the integration map
 | `npm run dev` | Start the dev server. |
 | `npm test` | Run the Vitest suite (domain logic and Stripe calls against a fake client). |
 | `npm run seed` | Create the admin account and sample catalogue (safe to re-run). |
-| `npm run theme:build` | Rebuild the Arbor Forge Astryx theme after editing `themes/arbor-forge/arborForgeTheme.ts`. |
+| `npm run theme:build` | Rebuild the Astryx themes (`arbor-forge`, `arbor-canopy`, `arbor-sand`) after editing one. |
 | `npm run build` | Production build. |
 
 ## Code map
@@ -48,10 +48,13 @@ Use Stripe **test mode** keys only. Test cards are listed in the integration map
 | `lib/` | Domain logic, plain TypeScript and tested: calendar, pricing, availability, appointments, auth. |
 | `lib/stripe/` | All server-side Stripe code. |
 | `components/stripe/` | The Card Element and the browser-side confirmation calls. |
-| `app/(site)/` | Customer pages. |
+| `app/(splash)/` | The pixel-art splash page at `/` (no footer). |
+| `app/(site)/` | Customer pages, including `/services`. |
 | `app/admin/` | Admin pages. |
 | `app/api/webhooks/stripe/` | Optional webhook. |
 | `themes/arbor-forge/` | The brand theme (Astryx). |
+| `lib/pixel-art.ts`, `components/pixel/` | The splash scene's sprites (text grids) and the SVG that draws them. The leaf falls with SVG animation and stays still for reduced motion. |
+| `themes/arbor-sand/` | The tan theme for the splash page (`components/SandBand.tsx`). |
 | `themes/arbor-canopy/` | A nested green theme for the home-page band (`components/CanopyBand.tsx`). |
 | `public/brand/` | The lockup and AF badge from the brand doc. The badge also makes `app/icon.png`. |
 
