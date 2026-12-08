@@ -1,6 +1,7 @@
 import { createElement, type FunctionComponent } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { HStack } from "@astryxdesign/core/HStack";
 import { CredentialsBar } from "@/components/marketing/CredentialsBar";
 import { Hero } from "@/components/marketing/Hero";
 import { StatsStrip } from "@/components/marketing/StatsStrip";
@@ -33,6 +34,20 @@ describe("landing sections", () => {
     const out = html(StatsStrip);
     expect(out.match(/data-stat-tile/g)).toHaveLength(STATS.length);
     for (const s of STATS) expect(out).toContain(`>${s.label}<`);
+  });
+
+  // User feedback: the four tiles sat to the left on wide screens (an
+  // auto-fill grid leaves empty tracks). They're a centred, wrapping row.
+  it("stat tiles are centred", () => {
+    const out = html(StatsStrip);
+    expect(out).not.toContain("astryx-grid");
+    // The class Astryx adds for hAlign="center", found by diffing two stacks.
+    const classes = (m: string) => new Set(m.match(/class="([^"]*)"/)![1].split(" "));
+    const plain = classes(renderToStaticMarkup(createElement(HStack)));
+    const centred = [...classes(renderToStaticMarkup(createElement(HStack, { hAlign: "center" })))].filter((c) => !plain.has(c));
+    const row = out.match(/<div class="astryx-stack[^"]*"[^>]*data-direction="horizontal"[^>]*data-wrap="wrap"/);
+    expect(row, "a wrapping horizontal row").not.toBeNull();
+    for (const c of centred) expect(classes(row![0]).has(c), c).toBe(true);
   });
 
   // Review finding: the hero copy was absolutely positioned over a fixed-height
