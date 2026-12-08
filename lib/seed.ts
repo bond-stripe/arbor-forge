@@ -3,7 +3,7 @@ import { transaction, type Db } from "@/lib/db";
 
 const SERVICES = [
   { name: "Tree Trimming", description: "Crown thinning, raising and deadwood removal to keep trees healthy and clear of structures.", priceCents: 35000, durationMinutes: 120 },
-  { name: "Arborist Consultation", description: "An ISA-certified arborist walks your property and assesses tree health, risk and care options.", priceCents: 15000, durationMinutes: 60 },
+  { name: "Arborist Consultation", description: "A certified arborist walks your property and assesses tree health, risk and care options.", priceCents: 15000, durationMinutes: 60 },
   { name: "Tree Removal", description: "Safe sectional felling and haul-away for dead, hazardous or unwanted trees.", priceCents: 90000, durationMinutes: 120 },
   { name: "Stump Grinding", description: "Grind stumps below grade and backfill with the chips.", priceCents: 25000, durationMinutes: 120 },
   { name: "Hedge Shaping", description: "Formal and natural shaping for hedges and shrub borders.", priceCents: 18000, durationMinutes: 120 },

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { CREDENTIALS, PHOTOS, STEPS, TESTIMONIALS, yearsInBusiness } from "@/lib/marketing-content";
+import { CREDENTIALS, PHOTOS, STATS, STEPS, TESTIMONIALS, WHO_WE_ARE, yearsInBusiness } from "@/lib/marketing-content";
 
 const root = join(__dirname, "..");
 const HEADER =
@@ -21,10 +21,20 @@ describe("marketing content", () => {
     expect(new Set(CREDENTIALS.map((c) => c.id)).size).toBe(5);
   });
 
+  // Review finding: "ISA-certified" reached the landing page from the seed data.
   it("no real trademarks", () => {
-    expect(JSON.stringify(CREDENTIALS)).not.toMatch(
-      /\b(ISA|TCIA|BBB)\b|International Society of Arboriculture|Tree Care Industry Association|Better Business Bureau/,
-    );
+    const TRADEMARKS = /\b(ISA|TCIA|BBB)\b|International Society of Arboriculture|Tree Care Industry Association|Better Business Bureau/;
+    expect(JSON.stringify(CREDENTIALS)).not.toMatch(TRADEMARKS);
+    for (const file of ["lib/marketing-content.ts", "lib/seed.ts"]) {
+      expect(readFileSync(join(root, file), "utf8"), file).not.toMatch(TRADEMARKS);
+    }
+  });
+
+  // Review finding: the stat was computed from the clock, so it would read
+  // "51 years" next to "Fifty years" from 2027 and break the stats test.
+  it("years figure is fixed and matches the story", () => {
+    expect(STATS[0]).toEqual({ value: "50", label: "Years of arborist experience" });
+    expect(WHO_WE_ARE.paragraphs.join(" ")).toContain("Fifty years");
   });
 
   it("photos exist", () => {

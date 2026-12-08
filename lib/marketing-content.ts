@@ -9,11 +9,13 @@ export function yearsInBusiness(now: Date): number {
   return now.getFullYear() - FOUNDED_YEAR;
 }
 
+// Fixed at 50 (the workshop is set in 2026) so it always matches the
+// "Fifty years" in WHO_WE_ARE, instead of drifting with the clock.
 export const STATS: { value: string; label: string }[] = [
-  { value: `${yearsInBusiness(new Date())} years`, label: "of arborist experience" },
-  { value: "18,000+", label: "trees cared for" },
-  { value: "3 generations", label: "of family arborists" },
-  { value: "4.9 ★", label: "average customer rating" },
+  { value: "50", label: "Years of arborist experience" },
+  { value: "18,000+", label: "Trees cared for" },
+  { value: "3", label: "Generations of family arborists" },
+  { value: "4.9 ★", label: "Average customer rating" },
 ];
 
 export type Credential = {

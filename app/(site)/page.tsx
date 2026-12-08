@@ -13,9 +13,9 @@ export default function Home() {
   return (
     <VStack gap={0}>
       <Hero />
+      <WhoWeAre />
       <StatsStrip />
       <CredentialsBar />
-      <WhoWeAre />
       <ServicesPreview />
       <HowItWorks />
       <Testimonials />
