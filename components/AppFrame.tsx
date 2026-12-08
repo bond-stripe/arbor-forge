@@ -9,11 +9,22 @@ async function SignedInNav() {
   return <SiteNav user={user ? { role: user.role } : null} />;
 }
 
-/** Customer-facing page frame: top navigation, content and (unless `footer` is false) the footer. */
-export function AppFrame({ children, footer = true }: { children: ReactNode; footer?: boolean }) {
+/**
+ * Customer-facing page frame: top navigation, content and (unless `footer` is
+ * false) the footer. `height="fill"` makes the frame fill the window.
+ */
+export function AppFrame({
+  children,
+  footer = true,
+  height = "auto",
+}: {
+  children: ReactNode;
+  footer?: boolean;
+  height?: "auto" | "fill";
+}) {
   return (
     <AppShell
-      height="auto"
+      height={height}
       variant="section"
       topNav={
         <Suspense fallback={<SiteNavFallback />}>
