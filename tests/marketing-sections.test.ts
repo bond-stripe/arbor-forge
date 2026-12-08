@@ -11,6 +11,21 @@ import { SiteNav } from "@/components/SiteNav";
 import { PHOTOS, STATS, TESTIMONIALS } from "@/lib/marketing-content";
 
 const html = (c: FunctionComponent) => renderToStaticMarkup(createElement(c));
+
+// Astryx sets alignment with generated classes, so find the ones HStack adds
+// for hAlign="center" (and "between") by diffing against a plain HStack.
+const classes = (m: string) => new Set(m.match(/class="([^"]*)"/)![1].split(" "));
+const alignClasses = (hAlign: "center" | "between") => {
+  const plain = classes(renderToStaticMarkup(createElement(HStack)));
+  return [...classes(renderToStaticMarkup(createElement(HStack, { hAlign })))].filter((c) => !plain.has(c));
+};
+function expectCentredRow(out: string) {
+  const row = out.match(/<div class="astryx-stack[^"]*"[^>]*data-direction="horizontal"[^>]*data-wrap="wrap"/);
+  expect(row, "a wrapping horizontal row").not.toBeNull();
+  const rowClasses = classes(row![0]);
+  for (const c of alignClasses("center")) expect(rowClasses.has(c), `centre class ${c}`).toBe(true);
+  for (const c of alignClasses("between")) expect(rowClasses.has(c), `space-between class ${c}`).toBe(false);
+}
 const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/'/g, "&#x27;");
 
 describe("landing sections", () => {
@@ -41,13 +56,13 @@ describe("landing sections", () => {
   it("stat tiles are centred", () => {
     const out = html(StatsStrip);
     expect(out).not.toContain("astryx-grid");
-    // The class Astryx adds for hAlign="center", found by diffing two stacks.
-    const classes = (m: string) => new Set(m.match(/class="([^"]*)"/)![1].split(" "));
-    const plain = classes(renderToStaticMarkup(createElement(HStack)));
-    const centred = [...classes(renderToStaticMarkup(createElement(HStack, { hAlign: "center" })))].filter((c) => !plain.has(c));
-    const row = out.match(/<div class="astryx-stack[^"]*"[^>]*data-direction="horizontal"[^>]*data-wrap="wrap"/);
-    expect(row, "a wrapping horizontal row").not.toBeNull();
-    for (const c of centred) expect(classes(row![0]).has(c), c).toBe(true);
+    expectCentredRow(out);
+  });
+
+  // User feedback: the story and the climber photo sat at opposite edges.
+  // They're a centred pair with a fixed gap.
+  it("who we are copy and photo are centred together", () => {
+    expectCentredRow(html(WhoWeAre));
   });
 
   // Review finding: the hero copy was absolutely positioned over a fixed-height

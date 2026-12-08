@@ -14,7 +14,7 @@ const cover: CSSProperties = { objectFit: "cover" };
 export function WhoWeAre() {
   return (
     <Section padding={10}>
-      <HStack wrap="wrap" gap={10} vAlign="center" hAlign="between">
+      <HStack wrap="wrap" gap={10} vAlign="center" hAlign="center">
         <VStack gap={4} maxWidth={560}>
           <Heading level={2}>{WHO_WE_ARE.heading}</Heading>
           {WHO_WE_ARE.paragraphs.map((p) => (
