@@ -59,3 +59,13 @@ describe("canopy buttons", () => {
     expect(contrast(b[":hover"].color, b[":hover"].backgroundColor)).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+describe("selected service card", () => {
+  // User feedback: the selected service wasn't clear. It gets its own fill.
+  it("selected service fill keeps text readable", async () => {
+    const { SELECTED_FILL } = await import("@/themes/arbor-forge/arborForgeTheme");
+    expect(SELECTED_FILL).not.toBe("#F1F2EE");
+    expect(contrast("#111613", SELECTED_FILL)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast("#3E4540", SELECTED_FILL)).toBeGreaterThanOrEqual(4.5);
+  });
+});

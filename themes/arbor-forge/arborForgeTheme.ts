@@ -14,6 +14,8 @@ const REDWOOD_MOSS = "#6E9C66"; // brand accent, hover
 const DEEP_CANOPY = "#527A4B"; // focus rings
 const CANOPY_TEXT = "#46693F"; // Deep Canopy darkened to reach 4.5:1 for link text
 const SUBTLE_BORDER = "#CFD3CC";
+// Light canopy green behind a selected choice card (ink text stays above 4.5:1).
+export const SELECTED_FILL = "#E3EDDF";
 
 export const arborForgeTheme = defineTheme({
   name: "arbor-forge",
@@ -81,6 +83,17 @@ export const arborForgeTheme = defineTheme({
     },
     card: {
       base: { borderWidth: "2px", borderStyle: "solid", borderColor: CHARCOAL_BARK },
+    },
+    // A selected choice (e.g. the service on /book) gets a green fill and a
+    // canopy border, not just the thin accent ring.
+    "selectable-card": {
+      "selected:true": {
+        backgroundColor: SELECTED_FILL,
+        borderColor: CANOPY_TEXT,
+        borderWidth: "2px",
+        borderStyle: "solid",
+        "--selectable-card-ring-color": CANOPY_TEXT,
+      },
     },
   },
 });

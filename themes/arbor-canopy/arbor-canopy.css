@@ -552,6 +552,14 @@
     letter-spacing: 0.06em;
   }
 
+  .astryx-selectable-card[data-selected="true"] {
+    background-color: #E3EDDF;
+    border-color: #46693F;
+    border-width: 2px;
+    border-style: solid;
+    --selectable-card-ring-color: #46693F;
+  }
+
   .astryx-text[data-color="primary"] { color: var(--color-text-primary); }
 
   .astryx-heading[data-color="primary"] { color: var(--color-text-primary); }

@@ -455,6 +455,15 @@ export const arborCanopyTheme = {
         "textTransform": "uppercase",
         "letterSpacing": "0.06em"
       }
+    },
+    "selectable-card": {
+      "selected:true": {
+        "backgroundColor": "#E3EDDF",
+        "borderColor": "#46693F",
+        "borderWidth": "2px",
+        "borderStyle": "solid",
+        "--selectable-card-ring-color": "#46693F"
+      }
     }
   },
   __onDark: {
