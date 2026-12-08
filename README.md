@@ -48,14 +48,17 @@ Use Stripe **test mode** keys only. Test cards are listed in the integration map
 | `lib/` | Domain logic, plain TypeScript and tested: calendar, pricing, availability, appointments, auth. |
 | `lib/stripe/` | All server-side Stripe code. |
 | `components/stripe/` | The Card Element and the browser-side confirmation calls. |
-| `app/(splash)/` | The pixel-art splash page at `/` (no footer). |
-| `app/(site)/` | Customer pages, including `/services`. |
+| `app/(site)/` | Customer pages: the landing page at `/`, `/services`, booking and account pages. |
+| `app/not-found.tsx` | The 404 page: the pixel-art maple scene. |
+| `components/marketing/` | The landing page's sections (hero, stats, credential badges, who we are, services, how it works, testimonials, closing call to action). |
+| `lib/marketing-content.ts` | **Fictional workshop content**: the landing page's history, stats, made-up organisations and reviews. |
 | `app/admin/` | Admin pages. |
 | `app/api/webhooks/stripe/` | Optional webhook. |
 | `themes/arbor-forge/` | The brand theme (Astryx). |
-| `lib/pixel-art.ts`, `components/pixel/` | The splash scene's sprites (text grids) and the SVG that draws them. The leaf falls with SVG animation and stays still for reduced motion. |
-| `themes/arbor-sand/` | The tan theme for the splash page (`components/SandBand.tsx`). |
-| `themes/arbor-canopy/` | A nested green theme for the home-page band (`components/CanopyBand.tsx`). |
+| `lib/pixel-art.ts`, `components/pixel/` | The 404 scene's sprites (text grids) and the SVG that draws them. The leaf falls with SVG animation and stays still for reduced motion. |
+| `themes/arbor-sand/` | The tan theme for the 404 page (`components/SandBand.tsx`). |
+| `themes/arbor-canopy/` | A nested green theme that gives light text over the landing page's photos (`components/CanopyBand.tsx`). |
+| `public/photos/` | Landing page photos (AI-generated). |
 | `public/brand/` | The lockup and AF badge from the brand doc. The badge also makes `app/icon.png`. |
 
 ## Design system
