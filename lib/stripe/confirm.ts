@@ -1,6 +1,6 @@
 import "server-only";
 import type Stripe from "stripe";
-import { getAppointmentForCustomer, refreshHold } from "@/lib/appointments";
+import { getAppointmentForCustomer } from "@/lib/appointments";
 import type { User } from "@/lib/auth/users";
 import type { Db } from "@/lib/db";
 import { getOrCreatePaymentIntent, listSavedCards, setSaveCard } from "@/lib/stripe/payments";
@@ -11,9 +11,11 @@ export type PrepareResult = { ok: true; clientSecret: string } | { ok: false; er
 const ALREADY_PAID = { ok: false, alreadyPaid: true, error: "This appointment is already paid." } as const;
 
 /**
- * Runs right before the browser calls stripe.confirmCardPayment: re-checks
- * the slot hold, applies the "save this card" choice to the PaymentIntent,
- * and hands back its client secret.
+ * Runs right before the browser calls stripe.confirmCardPayment: checks the
+ * appointment is booked and unpaid, applies the "save this card" choice to
+ * the PaymentIntent, and hands back its client secret. A booked appointment
+ * keeps its slot without payment, so there's no hold to re-check, and it can
+ * be paid before or after its date.
  */
 export async function prepareCardConfirmation(
   stripe: Stripe,
@@ -23,7 +25,8 @@ export async function prepareCardConfirmation(
 ): Promise<PrepareResult> {
   const appointment = getAppointmentForCustomer(db, opts.appointmentId, opts.customer.id);
   if (!appointment) return { ok: false, error: "Appointment not found." };
-  if (appointment.status !== "pending_payment") return ALREADY_PAID;
+  if (appointment.status === "cancelled") return { ok: false, error: "This appointment was cancelled." };
+  if (appointment.status !== "booked") return ALREADY_PAID;
 
   // If an earlier attempt already succeeded but was never recorded (tab
   // closed after 3D Secure, no webhook), record it now instead of retrying.
@@ -40,15 +43,6 @@ export async function prepareCardConfirmation(
     if (!cards.some((c) => c.id === opts.savedPaymentMethodId)) {
       return { ok: false, error: "That saved card isn't available. Choose another card." };
     }
-  }
-
-  const hold = refreshHold(db, appointment.id, now);
-  if (!hold.ok) {
-    if (hold.reason === "slot_unavailable") {
-      return { ok: false, error: "Sorry — this time slot is no longer available. Please book another time." };
-    }
-    if (hold.reason === "date_passed") return { ok: false, error: "This appointment's date has passed. Please book another time." };
-    return ALREADY_PAID;
   }
 
   const paymentIntent = await getOrCreatePaymentIntent(stripe, db, appointment);

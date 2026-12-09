@@ -33,7 +33,7 @@ test("payment_intent.succeeded confirms the appointment, and a replay is a no-op
 test("payment_intent.payment_failed records the error on a pending appointment", async () => {
   const { db, id } = await booked();
   handleStripeEvent(db, event("payment_intent.payment_failed", id, "requires_payment_method", "Your card was declined."), NOW);
-  expect(getAppointment(db, id)).toMatchObject({ status: "pending_payment", lastPaymentError: "Your card was declined." });
+  expect(getAppointment(db, id)).toMatchObject({ status: "booked", lastPaymentError: "Your card was declined." });
 });
 
 test("a failure arriving after a success leaves the appointment confirmed", async () => {

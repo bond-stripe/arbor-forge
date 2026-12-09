@@ -3,14 +3,13 @@ import { expect, test, vi } from "vitest";
 import {
   createBooking,
   getAppointment,
-  listAppointmentsForAdmin,
   setAppointmentStatus,
   setPaymentIntentId,
 } from "@/lib/appointments";
 import { findUserById } from "@/lib/auth/users";
 import { getOrCreatePaymentIntent } from "@/lib/stripe/payments";
 import { prepareCardConfirmation } from "@/lib/stripe/confirm";
-import { appointmentStatus, confirmationState, customerAppointmentList } from "@/lib/status";
+import { confirmationState } from "@/lib/status";
 import { MONDAY, minutesAfter, NOW, seededDb, SERVICE } from "./helpers";
 
 async function booking() {
@@ -63,12 +62,12 @@ test("only confirmed appointments can be completed; completed ones can't be canc
 
 test("the confirmation page only says 'paid' for paid appointments", async () => {
   const { db, appointment } = await booking();
-  expect(confirmationState(getAppointment(db, appointment.id)!)).toBe("unpaid");
+  expect(confirmationState(getAppointment(db, appointment.id)!)).toBe("booked");
   setAppointmentStatus(db, appointment.id, "cancelled");
   expect(confirmationState(getAppointment(db, appointment.id)!)).toBe("cancelled");
   db.prepare("UPDATE appointments SET status = 'completed', paid_at = 'x' WHERE id = ?").run(appointment.id);
   expect(confirmationState(getAppointment(db, appointment.id)!)).toBe("paid");
-  db.prepare("UPDATE appointments SET status = 'pending_payment', paid_at = NULL, payment_status = 'processing' WHERE id = ?").run(appointment.id);
+  db.prepare("UPDATE appointments SET status = 'booked', paid_at = NULL, payment_status = 'processing' WHERE id = ?").run(appointment.id);
   expect(confirmationState(getAppointment(db, appointment.id)!)).toBe("processing");
 });
 
@@ -84,23 +83,4 @@ test("preparing a payment whose PaymentIntent already succeeded records it inste
   expect(result).toEqual({ ok: false, alreadyPaid: true, error: "This appointment is already paid." });
   expect(fake.paymentIntents.update).not.toHaveBeenCalled();
   expect(getAppointment(db, appointment.id)!.status).toBe("confirmed");
-});
-
-test("an expired booking that has a PaymentIntent stays visible to the customer and admin", async () => {
-  const { db, appointment } = await booking();
-  setPaymentIntentId(db, appointment.id, "pi_1");
-  const later = minutesAfter(NOW, 60 * 48);
-  const appt = getAppointment(db, appointment.id)!;
-  expect(customerAppointmentList([appt], later, "2026-12-01").map((a) => a.id)).toEqual([appointment.id]);
-  expect(appointmentStatus(appt, later)).toEqual({ label: "Payment incomplete", variant: "warning" });
-  expect(listAppointmentsForAdmin(db, {}, later).map((a) => a.id)).toEqual([appointment.id]);
-});
-
-// Finding 4: a booking can't be paid once its date is no longer bookable.
-test("preparing a payment for a past date is refused", async () => {
-  const { db, appointment, customer } = await booking();
-  const { fake, stripe } = fakeStripe();
-  const result = await prepareCardConfirmation(stripe, db, { appointmentId: appointment.id, customer, saveCard: false }, new Date("2026-12-08T09:00:00"));
-  expect(result).toEqual({ ok: false, error: "This appointment's date has passed. Please book another time." });
-  expect(fake.paymentIntents.update).not.toHaveBeenCalled();
 });

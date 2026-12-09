@@ -3,7 +3,7 @@ import { expect, test, vi } from "vitest";
 import { createBooking, getAppointment, setPaymentIntentId } from "@/lib/appointments";
 import { findUserById } from "@/lib/auth/users";
 import { prepareCardConfirmation } from "@/lib/stripe/confirm";
-import { MONDAY, minutesAfter, NOW, seededDb, SERVICE } from "./helpers";
+import { MONDAY, NOW, seededDb, SERVICE } from "./helpers";
 
 function fakeStripe() {
   const fake = {
@@ -70,23 +70,40 @@ test("another customer's appointment is not found", async () => {
   });
 });
 
-test("a slot lost after the hold expired stops the payment", async () => {
-  const { db, id, customer, otherCustomerId } = await consultation();
-  const later = minutesAfter(NOW, 45);
-  createBooking(db, { customerId: otherCustomerId, serviceId: SERVICE.consultation, date: MONDAY, slot: "10-12", address: "x", notes: "" }, later);
+test("a booked appointment can be paid after its date", async () => {
+  const { db, id, customer } = await consultation();
   const { fake, stripe } = fakeStripe();
-  expect(await prepareCardConfirmation(stripe, db, { appointmentId: id, customer, saveCard: false }, later)).toEqual({
+  const dayAfter = new Date("2026-12-08T09:00:00");
+  expect(await prepareCardConfirmation(stripe, db, { appointmentId: id, customer, saveCard: false }, dayAfter)).toEqual({
+    ok: true,
+    clientSecret: "pi_1_secret",
+  });
+  expect(fake.paymentIntents.update).toHaveBeenCalledWith("pi_1", { setup_future_usage: "" });
+});
+
+test("a cancelled appointment can't be paid", async () => {
+  const { db, id, customer } = await consultation();
+  db.prepare("UPDATE appointments SET status = 'cancelled' WHERE id = ?").run(id);
+  const { fake, stripe } = fakeStripe();
+  expect(await prepareCardConfirmation(stripe, db, { appointmentId: id, customer, saveCard: false }, NOW)).toEqual({
     ok: false,
-    error: "Sorry — this time slot is no longer available. Please book another time.",
+    error: "This appointment was cancelled.",
   });
   expect(fake.paymentIntents.update).not.toHaveBeenCalled();
 });
 
-test("preparing extends the hold", async () => {
+test("a second tab sees the appointment as already paid", async () => {
   const { db, id, customer } = await consultation();
-  const { stripe } = fakeStripe();
-  await prepareCardConfirmation(stripe, db, { appointmentId: id, customer, saveCard: false }, minutesAfter(NOW, 20));
-  expect(getAppointment(db, id)!.holdExpiresAt).toBe(minutesAfter(NOW, 50).toISOString());
+  const { fake, stripe } = fakeStripe();
+  fake.paymentIntents.retrieve.mockResolvedValue({
+    id: "pi_1", status: "succeeded", client_secret: "s", metadata: { appointment_id: String(id) }, last_payment_error: null,
+  } as never);
+  expect(await prepareCardConfirmation(stripe, db, { appointmentId: id, customer, saveCard: false }, NOW)).toEqual({
+    ok: false,
+    alreadyPaid: true,
+    error: "This appointment is already paid.",
+  });
+  expect(getAppointment(db, id)!.status).toBe("confirmed");
 });
 
 test("an already-paid appointment can't be paid again", async () => {
