@@ -26,12 +26,13 @@ export function customerAppointmentList(appts: Appointment[], today: string): Ap
   return [...upcoming, ...past];
 }
 
-export type ConfirmationState = "paid" | "booked" | "processing" | "cancelled";
+export type ConfirmationState = "paid" | "booked" | "processing" | "cancelled" | "refund_due";
 
 /** What the confirmation page should tell the customer. "Paid" only when a payment was recorded. */
 export function confirmationState(appt: Appointment): ConfirmationState {
   if ((appt.status === "confirmed" || appt.status === "completed") && appt.paidAt) return "paid";
-  if (appt.status === "cancelled") return "cancelled";
+  // Paid after an admin cancelled it: the money needs to go back.
+  if (appt.status === "cancelled") return appt.paymentStatus === "succeeded" ? "refund_due" : "cancelled";
   if (appt.paymentStatus === "processing") return "processing";
   return "booked";
 }
@@ -59,4 +60,13 @@ export function appointmentRows(appts: Appointment[]): CustomerAppointmentRow[] 
     total: formatCents(a.amountCents),
     payHref: a.status === "booked" ? `/book/${a.id}/pay` : null,
   }));
+}
+
+/**
+ * Whether the confirmation page should ask Stripe for the payment's status.
+ * Cancelled appointments are included: a payment can still land after an
+ * admin cancels, and without a webhook this is the only place it's recorded.
+ */
+export function shouldSyncPayment(appt: Appointment): boolean {
+  return Boolean(appt.stripePaymentIntentId) && (appt.status === "booked" || appt.status === "cancelled") && appt.paymentStatus !== "succeeded";
 }

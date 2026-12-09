@@ -21,7 +21,7 @@ import { formatCents } from "@/lib/pricing";
 import { getStripe } from "@/lib/stripe/client";
 import { retrievePaymentIntent } from "@/lib/stripe/payments";
 import { syncAppointmentFromPaymentIntent } from "@/lib/stripe/sync";
-import { confirmationState } from "@/lib/status";
+import { confirmationState, shouldSyncPayment } from "@/lib/status";
 
 export const metadata: Metadata = { title: "Booking confirmation" };
 
@@ -40,7 +40,7 @@ async function Confirmation({ params }: { params: Promise<{ appointmentId: strin
   let paymentIntent: Stripe.PaymentIntent | null = null;
   if (appointment.stripePaymentIntentId) {
     paymentIntent = await retrievePaymentIntent(getStripe(), appointment.stripePaymentIntentId);
-    if (appointment.status === "booked") {
+    if (shouldSyncPayment(appointment)) {
       appointment = syncAppointmentFromPaymentIntent(db, paymentIntent, new Date()) ?? appointment;
     }
   }
@@ -53,6 +53,12 @@ async function Confirmation({ params }: { params: Promise<{ appointmentId: strin
     <VStack gap={6}>
       {state === "paid" ? (
         <Banner status="success" title="You're booked and paid" description="We've received your payment. See you then!" />
+      ) : state === "refund_due" ? (
+        <Banner
+          status="warning"
+          title="Payment received for a cancelled appointment"
+          description="This appointment was cancelled before your payment went through. We'll refund you, and our team has been notified."
+        />
       ) : state === "cancelled" ? (
         <Banner status="error" title="Appointment cancelled" description="This appointment was cancelled. Book another time whenever you're ready." />
       ) : state === "processing" ? (

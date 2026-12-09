@@ -1,5 +1,6 @@
 "use client";
 
+import { HStack } from "@astryxdesign/core/HStack";
 import { Link } from "@astryxdesign/core/Link";
 import { Table, type TableColumn } from "@astryxdesign/core/Table";
 import { Text } from "@astryxdesign/core/Text";
@@ -14,12 +15,12 @@ const columns: TableColumn<CustomerAppointmentRow>[] = [
   {
     key: "status",
     header: "Status",
-    renderCell: (row) =>
-      row.payHref ? (
-        <Link href={row.payHref}>Pay now</Link>
-      ) : (
+    renderCell: (row) => (
+      <HStack gap={3} vAlign="center" wrap="wrap">
         <StatusCell status={row.status} />
-      ),
+        {row.payHref ? <Link href={row.payHref}>Pay now</Link> : null}
+      </HStack>
+    ),
   },
   { key: "total", header: "Total", align: "end", renderCell: (row) => <Text type="code">{row.total}</Text> },
 ];
