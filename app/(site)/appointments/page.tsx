@@ -9,18 +9,16 @@ import { Suspense } from "react";
 import { CustomerAppointmentsTable } from "@/components/CustomerAppointmentsTable";
 import { listAppointmentsForCustomer } from "@/lib/appointments";
 import { requireCustomer } from "@/lib/auth/dal";
-import { SLOTS, todayLocal } from "@/lib/calendar";
+import { todayLocal } from "@/lib/calendar";
 import { getDb } from "@/lib/db";
-import { formatDate } from "@/lib/format";
-import { formatCents } from "@/lib/pricing";
-import { appointmentStatus, customerAppointmentList } from "@/lib/status";
+import { appointmentRows, customerAppointmentList } from "@/lib/status";
 
 export const metadata: Metadata = { title: "My appointments" };
 
 async function Appointments() {
   const customer = await requireCustomer();
   const now = new Date();
-  const appointments = customerAppointmentList(listAppointmentsForCustomer(getDb(), customer.id), now, todayLocal(now));
+  const appointments = customerAppointmentList(listAppointmentsForCustomer(getDb(), customer.id), todayLocal(now));
   if (appointments.length === 0) {
     return (
       <EmptyState
@@ -30,20 +28,7 @@ async function Appointments() {
       />
     );
   }
-  const rows = appointments.map((a) => {
-    const status = appointmentStatus(a, now);
-    return {
-      id: a.id,
-      date: formatDate(a.date),
-      slot: SLOTS[a.slot].label,
-      service: a.serviceName,
-      technician: a.technicianName ?? "To be assigned",
-      status,
-      total: formatCents(a.amountCents),
-      payHref:
-        a.status === "pending_payment" && a.date > todayLocal(now) && status.label !== "Expired" ? `/book/${a.id}/pay` : null,
-    };
-  });
+  const rows = appointmentRows(appointments);
   return <CustomerAppointmentsTable rows={rows} />;
 }
 

@@ -64,7 +64,7 @@ export function DetailsStep({
       {error && !fieldError ? <Banner status="error" title={error} /> : null}
       <HStack gap={3} wrap="wrap">
         <Button variant="ghost" label="Back" onClick={onBack} />
-        <Button type="submit" variant="primary" label="Continue to payment" isLoading={pending} isDisabled={!canSubmit} />
+        <Button type="submit" variant="primary" label="Book appointment" isLoading={pending} isDisabled={!canSubmit} />
       </HStack>
     </VStack>
   );

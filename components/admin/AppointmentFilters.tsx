@@ -9,7 +9,7 @@ import { usePathname, useRouter } from "next/navigation";
 
 const STATUS_OPTIONS = [
   { value: "all", label: "All" },
-  { value: "pending_payment", label: "Pending payment" },
+  { value: "booked", label: "Booked" },
   { value: "confirmed", label: "Confirmed" },
   { value: "completed", label: "Completed" },
   { value: "cancelled", label: "Cancelled" },

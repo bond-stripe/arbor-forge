@@ -45,4 +45,9 @@ describe("marketing content", () => {
     expect(TESTIMONIALS).toHaveLength(3);
     expect(STEPS).toHaveLength(3);
   });
+
+  // Book first, pay later: the landing page no longer says you're charged at booking.
+  it("how it works says pay before your visit", () => {
+    expect(STEPS[0].body).toBe("Pick a service and a time that suits you, then pay online any time before your visit.");
+  });
 });

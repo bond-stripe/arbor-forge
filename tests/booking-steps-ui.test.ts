@@ -60,3 +60,10 @@ describe("booking wizard steps (UI)", () => {
     for (const out of [service(null), dateTime(), details()]) expect(out).toMatch(/<h2[^>]*tabindex="-1"/);
   });
 });
+
+// Book first, pay later: the wizard's last step books, it doesn't take payment.
+it("details step books instead of paying", () => {
+  const out = details();
+  expect(out).toContain("Book appointment");
+  expect(out).not.toContain("Continue to payment");
+});

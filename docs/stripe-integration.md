@@ -25,7 +25,7 @@ Arbor Forge deliberately uses an **older Stripe integration**: API version **`20
 | `listSavedCards` | `GET /v1/customers/:id/payment_methods?type=card` | Saved cards on the pay page and the Saved cards page. |
 | `detachSavedCard` | `GET /v1/payment_methods/:id` then `POST /v1/payment_methods/:id/detach` | Removes a card, but only after checking it belongs to the signed-in customer. |
 | `constructWebhookEvent` | (signature check, no API call) | Optional webhook route. |
-| `prepareCardConfirmation` (`lib/stripe/confirm.ts`) | uses the functions above | Runs right before the browser confirms: re-checks the slot hold, applies the save-card choice and returns the client secret. |
+| `prepareCardConfirmation` (`lib/stripe/confirm.ts`) | uses the functions above | Runs right before the browser confirms: checks the appointment is `booked` (unpaid), applies the save-card choice and returns the client secret. |
 | `syncAppointmentFromPaymentIntent` / `handleStripeEvent` (`lib/stripe/sync.ts`) | none | Copies a PaymentIntent's status onto its appointment. It's shared by the confirmation page and the webhook, and it's idempotent. |
 
 ### Browser (`components/stripe/`)
@@ -39,13 +39,15 @@ Arbor Forge deliberately uses an **older Stripe integration**: API version **`20
 
 ## Payment flow
 
-1. The customer books a slot. The server creates a `pending_payment` appointment that holds the slot for 30 minutes.
-2. The pay page creates (or reuses) the PaymentIntent.
-3. The customer clicks **Pay**. `prepareConfirmation` re-checks the hold, sets or clears `setup_future_usage`, and returns the client secret.
+1. The customer books a slot. The server creates a `booked` appointment, and the slot is confirmed straight away. No payment is needed to keep it.
+2. Later, the customer opens **My appointments** and clicks **Pay now**. They can pay any booked appointment, before or after its date. The pay page creates (or reuses) the PaymentIntent.
+3. The customer clicks **Pay**. `prepareConfirmation` checks the appointment is still `booked`, sets or clears `setup_future_usage`, and returns the client secret.
 4. The browser calls `confirmCardPayment`.
-5. The confirmation page retrieves the PaymentIntent and marks the appointment `confirmed`. The webhook, if configured, does the same.
+5. The confirmation page retrieves the PaymentIntent and marks the appointment `confirmed`, shown as "Paid". The webhook, if configured, does the same.
 
-The customer is charged in full at booking. There is no `capture_method: "manual"`, no refunds and no Checkout or Payment Element.
+If a payment succeeds for an appointment that was cancelled in the meantime, the appointment stays cancelled, but the payment is recorded and the appointment is flagged for an admin to refund.
+
+Booking and paying are separate steps. The customer pays the full price when they choose to pay. There is no `capture_method: "manual"`, no refunds and no Checkout or Payment Element.
 
 ## Webhooks (optional)
 

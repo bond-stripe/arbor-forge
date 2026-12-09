@@ -58,5 +58,5 @@ export async function createBooking(_prev: BookingState, form: FormData): Promis
     const step: StepId = result.reason === "slot_unavailable" || result.reason === "invalid_slot" ? "datetime" : "details";
     return { error: ERRORS[result.reason], step };
   }
-  redirect(`/book/${result.appointment.id}/pay`);
+  redirect(`/book/${result.appointment.id}/confirmation`);
 }

@@ -17,7 +17,7 @@ import { listTechnicians } from "@/lib/technicians";
 
 export const metadata: Metadata = { title: "Appointments" };
 
-const STATUSES: AppointmentStatus[] = ["pending_payment", "confirmed", "completed", "cancelled"];
+const STATUSES: AppointmentStatus[] = ["booked", "confirmed", "completed", "cancelled"];
 
 async function Appointments({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireAdmin();
@@ -25,12 +25,11 @@ async function Appointments({ searchParams }: { searchParams: Promise<Record<str
   const status = STATUSES.find((s) => s === params.status);
   const date = typeof params.date === "string" && isValidDate(params.date) ? params.date : undefined;
   const db = getDb();
-  const now = new Date();
   const technicians = listTechnicians(db);
   const appointments = listAppointmentsForAdmin(db, { status, date });
 
   const rows = appointments.map((a) => {
-    const display = appointmentStatus(a, now);
+    const display = appointmentStatus(a);
     const qualified = technicians.filter((t) => t.serviceIds.includes(a.serviceId) && (t.active || t.id === a.technicianId));
     return {
       id: a.id,
@@ -41,7 +40,7 @@ async function Appointments({ searchParams }: { searchParams: Promise<Record<str
       technicianId: a.technicianId ? String(a.technicianId) : "",
       technicianOptions: qualified.map((t) => ({ value: String(t.id), label: t.active ? t.name : `${t.name} (inactive)` })),
       status: display,
-      isOpen: a.status === "pending_payment" || a.status === "confirmed",
+      isOpen: a.status === "booked" || a.status === "confirmed",
       canComplete: a.status === "confirmed",
       paymentStatus: a.paymentStatus ?? "—",
       total: formatCents(a.amountCents),

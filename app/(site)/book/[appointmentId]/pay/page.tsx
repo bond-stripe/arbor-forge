@@ -26,7 +26,7 @@ async function Payment({ params }: { params: Promise<{ appointmentId: string }> 
   const db = getDb();
   const appointment = getAppointmentForCustomer(db, Number((await params).appointmentId), customer.id);
   if (!appointment) notFound();
-  if (appointment.status !== "pending_payment") redirect(`/book/${appointment.id}/confirmation`);
+  if (appointment.status !== "booked") redirect(`/book/${appointment.id}/confirmation`);
 
   const stripe = getStripe();
   // Create the PaymentIntent now (or reuse it on reload); its secret is only

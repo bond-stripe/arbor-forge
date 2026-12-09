@@ -54,7 +54,7 @@ export const TESTIMONIALS: { quote: string; name: string; place: string }[] = [
 ];
 
 export const STEPS: { title: string; body: string }[] = [
-  { title: "Book online", body: "Pick a service and a time that suits you. You're charged when you book." },
+  { title: "Book online", body: "Pick a service and a time that suits you, then pay online any time before your visit." },
   { title: "Arborist visit", body: "A certified arborist assesses your trees and walks you through the plan." },
   { title: "Job done", body: "Our crew does the work safely and hauls away every branch." },
 ];

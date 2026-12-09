@@ -28,8 +28,8 @@ Use Stripe **test mode** keys only. Test cards are listed in the integration map
 - **Weekdays:** 8 AM–4 PM, in two-hour slots.
 - **Weekends:** 10 AM–4 PM, plus a **25% weekend premium**.
 - **Technicians:** a slot is open while a qualified, active technician is free. One is assigned automatically, and the admin can reassign.
-- **Payment hold:** an unpaid booking holds its slot for 30 minutes.
-- **Charging:** customers are charged in full when they book.
+- **Booking confirms the slot:** a new appointment is `booked` straight away, and keeps its slot until it's cancelled. No payment is needed.
+- **Paying:** customers pay later, in full, from **My appointments**, before or after the visit.
 
 ## Scripts
 

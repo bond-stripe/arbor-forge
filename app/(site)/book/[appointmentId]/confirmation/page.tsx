@@ -40,7 +40,7 @@ async function Confirmation({ params }: { params: Promise<{ appointmentId: strin
   let paymentIntent: Stripe.PaymentIntent | null = null;
   if (appointment.stripePaymentIntentId) {
     paymentIntent = await retrievePaymentIntent(getStripe(), appointment.stripePaymentIntentId);
-    if (appointment.status === "pending_payment") {
+    if (appointment.status === "booked") {
       appointment = syncAppointmentFromPaymentIntent(db, paymentIntent, new Date()) ?? appointment;
     }
   }
@@ -52,7 +52,7 @@ async function Confirmation({ params }: { params: Promise<{ appointmentId: strin
   return (
     <VStack gap={6}>
       {state === "paid" ? (
-        <Banner status="success" title="You're booked" description="We've received your payment. See you then!" />
+        <Banner status="success" title="You're booked and paid" description="We've received your payment. See you then!" />
       ) : state === "cancelled" ? (
         <Banner status="error" title="Appointment cancelled" description="This appointment was cancelled. Book another time whenever you're ready." />
       ) : state === "processing" ? (
@@ -62,12 +62,19 @@ async function Confirmation({ params }: { params: Promise<{ appointmentId: strin
           description="Your payment is still being processed. Refresh this page in a moment."
           endContent={<Button href={`/book/${appointment.id}/confirmation`} variant="secondary" size="sm" label="Refresh" />}
         />
-      ) : (
+      ) : appointment.lastPaymentError ? (
         <Banner
           status="warning"
           title="Payment not completed"
-          description={appointment.lastPaymentError ?? "This booking hasn't been paid yet."}
-          endContent={<Button href={`/book/${appointment.id}/pay`} variant="secondary" size="sm" label="Finish payment" />}
+          description={`${appointment.lastPaymentError} Your slot is still reserved.`}
+          endContent={<Button href={`/book/${appointment.id}/pay`} variant="secondary" size="sm" label="Pay now" />}
+        />
+      ) : (
+        <Banner
+          status="info"
+          title="You're booked"
+          description="Your slot is reserved. Pay now or any time before your visit from My appointments."
+          endContent={<Button href={`/book/${appointment.id}/pay`} variant="secondary" size="sm" label="Pay now" />}
         />
       )}
       <Card padding={6}>

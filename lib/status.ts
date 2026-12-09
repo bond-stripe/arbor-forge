@@ -1,4 +1,7 @@
 import type { Appointment } from "@/lib/appointments";
+import { SLOTS } from "@/lib/calendar";
+import { formatDate } from "@/lib/format";
+import { formatCents } from "@/lib/pricing";
 
 export type StatusDisplay = { label: string; variant: "success" | "warning" | "error" | "neutral" };
 
@@ -31,4 +34,29 @@ export function confirmationState(appt: Appointment): ConfirmationState {
   if (appt.status === "cancelled") return "cancelled";
   if (appt.paymentStatus === "processing") return "processing";
   return "booked";
+}
+
+export type CustomerAppointmentRow = {
+  id: number;
+  date: string;
+  slot: string;
+  service: string;
+  technician: string;
+  status: StatusDisplay;
+  total: string;
+  payHref: string | null;
+};
+
+/** Rows for My appointments. Any booked (unpaid) appointment can be paid, before or after its date. */
+export function appointmentRows(appts: Appointment[]): CustomerAppointmentRow[] {
+  return appts.map((a) => ({
+    id: a.id,
+    date: formatDate(a.date),
+    slot: SLOTS[a.slot].label,
+    service: a.serviceName,
+    technician: a.technicianName ?? "To be assigned",
+    status: appointmentStatus(a),
+    total: formatCents(a.amountCents),
+    payHref: a.status === "booked" ? `/book/${a.id}/pay` : null,
+  }));
 }
