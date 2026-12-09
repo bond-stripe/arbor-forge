@@ -1,10 +1,9 @@
 import type Stripe from "stripe";
 import { expect, test, vi } from "vitest";
 import {
-  createPendingAppointment,
+  createBooking,
   getAppointment,
   listAppointmentsForAdmin,
-  refreshHold,
   setAppointmentStatus,
   setPaymentIntentId,
 } from "@/lib/appointments";
@@ -16,7 +15,7 @@ import { MONDAY, minutesAfter, NOW, seededDb, SERVICE } from "./helpers";
 
 async function booking() {
   const ctx = await seededDb();
-  const r = createPendingAppointment(
+  const r = createBooking(
     ctx.db,
     { customerId: ctx.customerId, serviceId: SERVICE.trimming, date: MONDAY, slot: "10-12", address: "x", notes: "" },
     NOW,
@@ -55,7 +54,7 @@ test("idempotency keys differ for appointment #1 in two fresh databases", async 
 test("only confirmed appointments can be completed; completed ones can't be cancelled", async () => {
   const { db, appointment } = await booking();
   expect(setAppointmentStatus(db, appointment.id, "completed")).toBe(false);
-  expect(getAppointment(db, appointment.id)!.status).toBe("pending_payment");
+  expect(getAppointment(db, appointment.id)!.status).toBe("booked");
   db.prepare("UPDATE appointments SET status = 'confirmed' WHERE id = ?").run(appointment.id);
   expect(setAppointmentStatus(db, appointment.id, "completed")).toBe(true);
   expect(setAppointmentStatus(db, appointment.id, "cancelled")).toBe(false);
@@ -98,11 +97,6 @@ test("an expired booking that has a PaymentIntent stays visible to the customer 
 });
 
 // Finding 4: a booking can't be paid once its date is no longer bookable.
-test("refreshHold refuses an appointment whose date is today or past", async () => {
-  const { db, appointment } = await booking();
-  expect(refreshHold(db, appointment.id, new Date("2026-12-07T09:00:00"))).toEqual({ ok: false, reason: "date_passed" });
-});
-
 test("preparing a payment for a past date is refused", async () => {
   const { db, appointment, customer } = await booking();
   const { fake, stripe } = fakeStripe();

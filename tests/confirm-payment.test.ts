@@ -1,6 +1,6 @@
 import type Stripe from "stripe";
 import { expect, test, vi } from "vitest";
-import { createPendingAppointment, getAppointment, setPaymentIntentId } from "@/lib/appointments";
+import { createBooking, getAppointment, setPaymentIntentId } from "@/lib/appointments";
 import { findUserById } from "@/lib/auth/users";
 import { prepareCardConfirmation } from "@/lib/stripe/confirm";
 import { MONDAY, minutesAfter, NOW, seededDb, SERVICE } from "./helpers";
@@ -23,7 +23,7 @@ function fakeStripe() {
 
 async function consultation() {
   const ctx = await seededDb();
-  const result = createPendingAppointment(
+  const result = createBooking(
     ctx.db,
     { customerId: ctx.customerId, serviceId: SERVICE.consultation, date: MONDAY, slot: "10-12", address: "1 Cedar Lane", notes: "" },
     NOW,
@@ -73,7 +73,7 @@ test("another customer's appointment is not found", async () => {
 test("a slot lost after the hold expired stops the payment", async () => {
   const { db, id, customer, otherCustomerId } = await consultation();
   const later = minutesAfter(NOW, 45);
-  createPendingAppointment(db, { customerId: otherCustomerId, serviceId: SERVICE.consultation, date: MONDAY, slot: "10-12", address: "x", notes: "" }, later);
+  createBooking(db, { customerId: otherCustomerId, serviceId: SERVICE.consultation, date: MONDAY, slot: "10-12", address: "x", notes: "" }, later);
   const { fake, stripe } = fakeStripe();
   expect(await prepareCardConfirmation(stripe, db, { appointmentId: id, customer, saveCard: false }, later)).toEqual({
     ok: false,

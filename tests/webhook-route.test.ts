@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import { beforeAll, expect, test } from "vitest";
-import { createPendingAppointment, getAppointment, setPaymentIntentId } from "@/lib/appointments";
+import { createBooking, getAppointment, setPaymentIntentId } from "@/lib/appointments";
 import { createUser } from "@/lib/auth/users";
 import { addDays, todayLocal } from "@/lib/calendar";
 import { getDb } from "@/lib/db";
@@ -16,7 +16,7 @@ beforeAll(async () => {
   const db = getDb();
   await seedDatabase(db, { adminEmail: "admin@example.com", adminPassword: "pw" });
   const user = createUser(db, { email: "test@example.com", name: "T", passwordHash: "x", role: "customer", stripeCustomerId: "cus_1" });
-  const r = createPendingAppointment(db, { customerId: user.id, serviceId: 1, date: addDays(todayLocal(new Date()), 3), slot: "10-12", address: "x", notes: "" }, new Date());
+  const r = createBooking(db, { customerId: user.id, serviceId: 1, date: addDays(todayLocal(new Date()), 3), slot: "10-12", address: "x", notes: "" }, new Date());
   if (!r.ok) throw new Error(r.reason);
   appointmentId = r.appointment.id;
   setPaymentIntentId(db, appointmentId, "pi_route");

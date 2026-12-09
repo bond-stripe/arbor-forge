@@ -14,7 +14,7 @@ const ASSIGN_ERRORS: Record<AssignFailure, string> = {
 
 export async function assignTechnicianAction(appointmentId: number, technicianId: number): Promise<{ error?: string }> {
   await requireAdmin();
-  const result = assignTechnician(getDb(), appointmentId, technicianId, new Date());
+  const result = assignTechnician(getDb(), appointmentId, technicianId);
   if (!result.ok) return { error: ASSIGN_ERRORS[result.reason] };
   refresh();
   return {};

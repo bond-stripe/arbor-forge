@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { validateAddress, type AddressField } from "@/lib/address";
-import { createPendingAppointment, type BookingFailure } from "@/lib/appointments";
+import { createBooking as bookAppointment, type BookingFailure } from "@/lib/appointments";
 import { requireCustomer } from "@/lib/auth/dal";
 import { getAvailability } from "@/lib/availability";
 import { isBookableDate, SLOTS, todayLocal, type SlotId } from "@/lib/calendar";
@@ -15,7 +15,7 @@ export async function loadAvailability(serviceId: number, date: string): Promise
   await requireCustomer();
   const now = new Date();
   if (!isBookableDate(date, todayLocal(now))) return [];
-  return getAvailability(getDb(), serviceId, date, now).map((a) => ({ ...a, label: SLOTS[a.slot].label }));
+  return getAvailability(getDb(), serviceId, date).map((a) => ({ ...a, label: SLOTS[a.slot].label }));
 }
 
 // `field` points at the address field to fix; `step` tells the wizard where
@@ -42,7 +42,7 @@ export async function createBooking(_prev: BookingState, form: FormData): Promis
     address = checked.formatted;
   }
   // Only these fields are read. The price is always computed on the server.
-  const result = createPendingAppointment(
+  const result = bookAppointment(
     getDb(),
     {
       customerId: customer.id,

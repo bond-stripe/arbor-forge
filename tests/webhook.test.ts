@@ -1,12 +1,12 @@
 import type Stripe from "stripe";
 import { expect, test } from "vitest";
-import { createPendingAppointment, getAppointment, setPaymentIntentId } from "@/lib/appointments";
+import { createBooking, getAppointment, setPaymentIntentId } from "@/lib/appointments";
 import { handleStripeEvent } from "@/lib/stripe/sync";
 import { MONDAY, NOW, seededDb, SERVICE } from "./helpers";
 
 async function booked() {
   const ctx = await seededDb();
-  const r = createPendingAppointment(ctx.db, { customerId: ctx.customerId, serviceId: SERVICE.trimming, date: MONDAY, slot: "10-12", address: "x", notes: "" }, NOW);
+  const r = createBooking(ctx.db, { customerId: ctx.customerId, serviceId: SERVICE.trimming, date: MONDAY, slot: "10-12", address: "x", notes: "" }, NOW);
   if (!r.ok) throw new Error(r.reason);
   setPaymentIntentId(ctx.db, r.appointment.id, "pi_1");
   return { ...ctx, id: r.appointment.id };

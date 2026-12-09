@@ -27,7 +27,7 @@ async function Appointments({ searchParams }: { searchParams: Promise<Record<str
   const db = getDb();
   const now = new Date();
   const technicians = listTechnicians(db);
-  const appointments = listAppointmentsForAdmin(db, { status, date }, now);
+  const appointments = listAppointmentsForAdmin(db, { status, date });
 
   const rows = appointments.map((a) => {
     const display = appointmentStatus(a, now);

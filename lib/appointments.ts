@@ -6,9 +6,7 @@ import { computePrice } from "@/lib/pricing";
 import { getService } from "@/lib/services";
 import { getTechnician } from "@/lib/technicians";
 
-export const HOLD_MINUTES = 30;
-
-export type AppointmentStatus = "pending_payment" | "confirmed" | "completed" | "cancelled";
+export type AppointmentStatus = "booked" | "confirmed" | "completed" | "cancelled";
 
 export type Appointment = {
   id: number;
@@ -95,8 +93,6 @@ const toAppointment = (r: AppointmentRow): Appointment => ({
   createdAt: r.created_at,
 });
 
-const holdUntil = (now: Date) => new Date(now.getTime() + HOLD_MINUTES * 60_000).toISOString();
-
 export function getAppointment(db: Db, id: number): Appointment | null {
   const row = db.prepare(`${SELECT} WHERE a.id = ?`).get(id) as AppointmentRow | undefined;
   return row ? toAppointment(row) : null;
@@ -112,10 +108,10 @@ export type BookingInput = { customerId: number; serviceId: number; date: string
 export type BookingFailure = "invalid_date" | "invalid_slot" | "service_unavailable" | "slot_unavailable" | "address_required";
 
 /**
- * Validates a booking, prices it on the server, assigns a free qualified
- * technician and holds the slot for HOLD_MINUTES while the customer pays.
+ * Validates a booking, prices it on the server and assigns a free qualified
+ * technician. The slot is confirmed straight away; payment comes later.
  */
-export function createPendingAppointment(
+export function createBooking(
   db: Db,
   input: BookingInput,
   now: Date,
@@ -129,13 +125,13 @@ export function createPendingAppointment(
 
   const price = computePrice(service.priceCents, input.date);
   const id = transaction(db, () => {
-    const technicianId = findFreeTechnician(db, { serviceId: service.id, date: input.date, slot: input.slot, now });
+    const technicianId = findFreeTechnician(db, { serviceId: service.id, date: input.date, slot: input.slot });
     if (technicianId === null) return null;
     const { lastInsertRowid } = db
       .prepare(
         `INSERT INTO appointments (customer_id, service_id, technician_id, date, slot, address, notes, status,
-           hold_expires_at, base_price_cents, premium_cents, amount_cents, payment_key, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 'pending_payment', ?, ?, ?, ?, ?, ?)`,
+           base_price_cents, premium_cents, amount_cents, payment_key, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'booked', ?, ?, ?, ?, ?)`,
       )
       .run(
         input.customerId,
@@ -145,7 +141,6 @@ export function createPendingAppointment(
         input.slot,
         address,
         input.notes.trim(),
-        holdUntil(now),
         price.baseCents,
         price.premiumCents,
         price.totalCents,
@@ -165,37 +160,9 @@ export function setPaymentIntentId(db: Db, appointmentId: number, paymentIntentI
 }
 
 /**
- * Called right before the card is confirmed. Extends the hold; if it had
- * expired, re-reserves a technician (keeping the current one when possible).
- */
-export function refreshHold(
-  db: Db,
-  appointmentId: number,
-  now: Date,
-): { ok: true } | { ok: false; reason: "slot_unavailable" | "not_pending" | "date_passed" } {
-  return transaction(db, () => {
-    const appt = getAppointment(db, appointmentId);
-    if (!appt || appt.status !== "pending_payment") return { ok: false, reason: "not_pending" } as const;
-    if (!isBookableDate(appt.date, todayLocal(now))) return { ok: false, reason: "date_passed" } as const;
-    const slot = { date: appt.date, slot: appt.slot, now, excludeAppointmentId: appt.id };
-    let technicianId = appt.technicianId;
-    if (technicianId === null || isTechnicianBusy(db, technicianId, slot)) {
-      technicianId = findFreeTechnician(db, { ...slot, serviceId: appt.serviceId });
-      if (technicianId === null) return { ok: false, reason: "slot_unavailable" } as const;
-    }
-    db.prepare("UPDATE appointments SET technician_id = ?, hold_expires_at = ? WHERE id = ?").run(
-      technicianId,
-      holdUntil(now),
-      appt.id,
-    );
-    return { ok: true } as const;
-  });
-}
-
-/**
  * Records a PaymentIntent's status on its appointment. Shared by the webhook
  * and the confirmation page, so it must be idempotent: success moves
- * pending_payment → confirmed exactly once, and nothing moves backwards.
+ * booked → confirmed exactly once, and nothing moves backwards.
  */
 export function applyPaymentIntentStatus(
   db: Db,
@@ -209,14 +176,18 @@ export function applyPaymentIntentStatus(
     // stale update arriving after the payment already succeeded.
     if (appt.stripePaymentIntentId !== update.paymentIntentId || appt.paymentStatus === "succeeded") return appt;
 
-    if (update.status === "succeeded" && appt.status === "pending_payment") {
-      const doubleBooked =
-        appt.technicianId !== null &&
-        isTechnicianBusy(db, appt.technicianId, { date: appt.date, slot: appt.slot, now, excludeAppointmentId: appt.id });
+    if (update.status === "succeeded" && appt.status === "booked") {
       db.prepare(
-        `UPDATE appointments SET status = 'confirmed', payment_status = 'succeeded', paid_at = ?,
-           last_payment_error = NULL, needs_attention = ? WHERE id = ?`,
-      ).run(now.toISOString(), doubleBooked ? 1 : 0, appt.id);
+        `UPDATE appointments SET status = 'confirmed', payment_status = 'succeeded', paid_at = ?, last_payment_error = NULL
+         WHERE id = ?`,
+      ).run(now.toISOString(), appt.id);
+    } else if (update.status === "succeeded") {
+      // Paid after it was cancelled (for example, an admin cancelled while the
+      // customer was on the pay page). Keep the money visible so it gets refunded.
+      db.prepare("UPDATE appointments SET payment_status = 'succeeded', paid_at = ?, needs_attention = 1 WHERE id = ?").run(
+        now.toISOString(),
+        appt.id,
+      );
     } else {
       db.prepare("UPDATE appointments SET payment_status = ?, last_payment_error = COALESCE(?, last_payment_error) WHERE id = ?").run(
         update.status,
@@ -234,7 +205,6 @@ export function assignTechnician(
   db: Db,
   appointmentId: number,
   technicianId: number,
-  now: Date,
 ): { ok: true } | { ok: false; reason: AssignFailure } {
   return transaction(db, () => {
     const appt = getAppointment(db, appointmentId);
@@ -242,7 +212,7 @@ export function assignTechnician(
     if (!appt || !tech) return { ok: false, reason: "not_found" } as const;
     if (!tech.serviceIds.includes(appt.serviceId)) return { ok: false, reason: "not_qualified" } as const;
     if (!tech.active) return { ok: false, reason: "inactive" } as const;
-    if (isTechnicianBusy(db, tech.id, { date: appt.date, slot: appt.slot, now, excludeAppointmentId: appt.id })) {
+    if (isTechnicianBusy(db, tech.id, { date: appt.date, slot: appt.slot, excludeAppointmentId: appt.id })) {
       return { ok: false, reason: "busy" } as const;
     }
     db.prepare("UPDATE appointments SET technician_id = ?, needs_attention = 0 WHERE id = ?").run(tech.id, appt.id);
@@ -252,7 +222,7 @@ export function assignTechnician(
 
 const ALLOWED_FROM: Record<"completed" | "cancelled", AppointmentStatus[]> = {
   completed: ["confirmed"],
-  cancelled: ["pending_payment", "confirmed"],
+  cancelled: ["booked", "confirmed"],
 };
 
 /** Marks an appointment completed (only once paid) or cancelled (only while open). Returns false if not allowed. */
@@ -264,19 +234,6 @@ export function setAppointmentStatus(db: Db, id: number, status: "completed" | "
   return Number(changes) > 0;
 }
 
-/** A pending booking whose hold has lapsed: it no longer reserves its slot. */
-export function isHoldExpired(appt: Appointment, now: Date): boolean {
-  return appt.status === "pending_payment" && (appt.holdExpiresAt ?? "") <= now.toISOString();
-}
-
-/**
- * An expired hold that never reached payment. Bookings with a PaymentIntent
- * stay visible: the payment may have gone through without being recorded.
- */
-export function isAbandoned(appt: Appointment, now: Date): boolean {
-  return isHoldExpired(appt, now) && !appt.stripePaymentIntentId;
-}
-
 export function listAppointmentsForCustomer(db: Db, customerId: number): Appointment[] {
   return (db.prepare(`${SELECT} WHERE a.customer_id = ? ORDER BY a.date, a.slot`).all(customerId) as AppointmentRow[]).map(
     toAppointment,
@@ -286,17 +243,14 @@ export function listAppointmentsForCustomer(db: Db, customerId: number): Appoint
 export function listAppointmentsForAdmin(
   db: Db,
   filters: { status?: AppointmentStatus; date?: string },
-  now: Date,
 ): Appointment[] {
-  const cutoff = new Date(now.getTime() - 24 * 60 * 60_000).toISOString();
   const rows = db
     .prepare(
       `${SELECT}
        WHERE (:status IS NULL OR a.status = :status)
          AND (:date IS NULL OR a.date = :date)
-         AND NOT (a.status = 'pending_payment' AND a.hold_expires_at <= :cutoff AND a.stripe_payment_intent_id IS NULL)
        ORDER BY a.date, a.slot, a.id`,
     )
-    .all({ status: filters.status ?? null, date: filters.date ?? null, cutoff }) as AppointmentRow[];
+    .all({ status: filters.status ?? null, date: filters.date ?? null }) as AppointmentRow[];
   return rows.map(toAppointment);
 }

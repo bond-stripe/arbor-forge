@@ -1,6 +1,6 @@
 import type Stripe from "stripe";
 import { expect, test, vi } from "vitest";
-import { createPendingAppointment, getAppointment, setPaymentIntentId } from "@/lib/appointments";
+import { createBooking, getAppointment, setPaymentIntentId } from "@/lib/appointments";
 import {
   createCardSetupIntent,
   createStripeCustomer,
@@ -36,7 +36,7 @@ function fakeStripe() {
 
 async function weekendBooking() {
   const ctx = await seededDb();
-  const result = createPendingAppointment(
+  const result = createBooking(
     ctx.db,
     { customerId: ctx.customerId, serviceId: SERVICE.trimming, date: SATURDAY, slot: "10-12", address: "1 Cedar Lane", notes: "" },
     NOW,
